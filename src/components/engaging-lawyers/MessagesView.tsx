@@ -53,35 +53,70 @@ export function MessagesView({
   const completionFileInputRef = useRef<HTMLInputElement>(null)
   const [completionFile, setCompletionFile] = useState<File | null>(null)
 
-  const conversations: ConversationItem[] = (serverConversations || []).map((c) => {
-    if (c.taskId) {
-      try {
-        const stored = localStorage.getItem('counsel_tasks')
-        if (stored) {
-          const tasks = JSON.parse(stored)
-          const localTask = tasks.find((t: any) => String(t.id) === String(c.taskId))
-          if (localTask && localTask.status) {
-            return { ...c, taskStatus: localTask.status }
+  const lastSyncedTaskIdRef = useRef<string | undefined>(undefined)
+  const knownConvoIdsRef = useRef<Set<string>>(new Set())
+
+  const conversations: ConversationItem[] = (serverConversations || [])
+    .map((c, idx) => {
+      const uniqueId = c.taskId
+        ? `${c.otherUserId}_task_${c.taskId}`
+        : c.id || `${c.otherUserId}_${idx}`
+      let updated: ConversationItem = { ...c, id: uniqueId }
+      if (c.taskId) {
+        try {
+          const stored = localStorage.getItem('counsel_tasks')
+          if (stored) {
+            const tasks = JSON.parse(stored)
+            const localTask = tasks.find((t: any) => String(t.id) === String(c.taskId))
+            if (localTask && localTask.status) {
+              updated = { ...updated, taskStatus: localTask.status }
+            }
           }
-        }
-      } catch (_) { }
-    }
-    return c
-  })
+        } catch (_) { }
+      }
+      return updated
+    })
+    .sort((a, b) => {
+      if (a.lastMessageAt && b.lastMessageAt) {
+        const diff = new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime()
+        if (!Number.isNaN(diff) && diff !== 0) return diff
+      }
+      const taskA = a.taskId ?? 0
+      const taskB = b.taskId ?? 0
+      return Number(taskB) - Number(taskA)
+    })
 
 
   // Initialize or update active conversation
   useEffect(() => {
     if (conversations.length > 0) {
+      const topConvoId = conversations[0].id
+      const isNewTopConvo =
+        knownConvoIdsRef.current.size > 0 && !knownConvoIdsRef.current.has(topConvoId)
+      conversations.forEach((c) => knownConvoIdsRef.current.add(c.id))
+
+      if (taskId && lastSyncedTaskIdRef.current !== taskId) {
+        const match = conversations.find((c) => String(c.taskId) === String(taskId))
+        if (match) {
+          lastSyncedTaskIdRef.current = taskId
+          setActiveConvoId(match.id)
+          return
+        }
+      }
+      if (!taskId && isNewTopConvo) {
+        setActiveConvoId(topConvoId)
+        return
+      }
       if (!activeConvoId || !conversations.some((c) => c.id === activeConvoId)) {
         if (taskId) {
           const match = conversations.find((c) => String(c.taskId) === String(taskId))
           if (match) {
+            lastSyncedTaskIdRef.current = taskId
             setActiveConvoId(match.id)
             return
           }
         }
-        setActiveConvoId(conversations[0].id)
+        setActiveConvoId(topConvoId)
       }
     } else {
       setActiveConvoId('')
@@ -350,7 +385,12 @@ export function MessagesView({
                         </span>
                       )}
                     </div>
-                    <p className="text-[13.5px] text-[#737373] font-normal w-full mt-1.5 leading-normal font-secondary truncate">
+                    {convo.taskTitle && (
+                      <span className="text-[11.5px] font-medium text-[#00726D] truncate w-full mt-0.5 font-secondary">
+                        {convo.taskTitle}
+                      </span>
+                    )}
+                    <p className="text-[13.5px] text-[#737373] font-normal w-full mt-1 leading-normal font-secondary truncate">
                       {convo.lastSnippet}
                     </p>
                     {convo.taskStatus?.toLowerCase() === 'completed' && (
@@ -458,12 +498,10 @@ export function MessagesView({
                     </div>
                   ) : (
                     messagesList.map((msg) => {
-                      const isUser = Boolean(
-                        msg.isMine === true ||
-                        (msg as any).mine === true ||
-                        (role === 'engaging' && msg.senderRole === 'ROLE_ENGAGING_LAWYER') ||
-                        (role === 'assisting' && msg.senderRole === 'ROLE_ASSISTING_LAWYER')
-                      )
+                      const isUser =
+                        activeConvo?.otherUserId !== undefined && msg.senderId !== undefined
+                          ? Number(msg.senderId) !== Number(activeConvo.otherUserId)
+                          : Boolean(msg.isMine === true || (msg as any).mine === true)
                       return (
                         <div
                           key={msg.id}

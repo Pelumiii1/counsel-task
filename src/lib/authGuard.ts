@@ -38,8 +38,8 @@ export function removeCookie(name: string): void {
 export function getStoredSessionToken(): string | null {
   if (typeof window === 'undefined') return null
   return (
-    localStorage.getItem('sessionToken') ||
     sessionStorage.getItem('sessionToken') ||
+    localStorage.getItem('sessionToken') ||
     localStorage.getItem('counsel_session_token') ||
     localStorage.getItem('counsel_auth_token') ||
     getCookie('sessionToken') ||

@@ -17,6 +17,7 @@ export interface ConversationItem {
   online: boolean
   lastSnippet: string
   lastMessageTime: string
+  lastMessageAt?: string
   unreadCount: number
   taskId?: number
   taskTitle?: string
