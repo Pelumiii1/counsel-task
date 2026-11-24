@@ -182,12 +182,22 @@ export function RichTextEditor({
         .setLink({ href: normalizedUrl })
         .run()
     } else {
-      // No text was selected: insert linked text or URL
+      // No text was selected: insert linked text or URL safely via structured nodes
       const textToDisplay = linkText.trim() || normalizedUrl
       editor
         .chain()
         .focus()
-        .insertContent(`<a href="${normalizedUrl}">${textToDisplay}</a> `)
+        .insertContent([
+          {
+            type: 'text',
+            text: textToDisplay,
+            marks: [{ type: 'link', attrs: { href: normalizedUrl } }],
+          },
+          {
+            type: 'text',
+            text: ' ',
+          },
+        ])
         .run()
     }
 

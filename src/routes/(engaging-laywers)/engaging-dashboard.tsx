@@ -6,6 +6,7 @@ import {
   useLocation,
   useNavigate,
 } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { requireAuthGuard, storeSessionToken } from '#/lib/authGuard'
 import { Bell, ChevronsUpDown, LogOut } from 'lucide-react'
 import { toast } from 'sonner'
@@ -24,6 +25,7 @@ export const Route = createFileRoute('/(engaging-laywers)/engaging-dashboard')({
 function DashboardLayout() {
   const location = useLocation()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { data: profile } = useEngagingProfile()
 
   const [showLogoutModal, setShowLogoutModal] = useState(false)
@@ -34,6 +36,7 @@ function DashboardLayout() {
 
   const confirmLogout = () => {
     storeSessionToken(null)
+    queryClient.clear()
     navigate({ to: '/auth/login' })
   }
   const { data: conversations } = useConversations('engaging')

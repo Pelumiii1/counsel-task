@@ -6,15 +6,16 @@ import {
   Link,
   useLocation,
 } from '@tanstack/react-router'
-import { Bell, ChevronsUpDown, LogOut, ShieldCheck } from 'lucide-react'
-import { getAuthPayload, requireAuthGuard, storeSessionToken } from '#/lib/authGuard'
+import { useQueryClient } from '@tanstack/react-query'
+import { Bell, ChevronsUpDown, LogOut } from 'lucide-react'
+import { getAuthPayload, requireAdminGuard, storeSessionToken } from '#/lib/authGuard'
 import { NotFound } from '#/components/NotFound'
 import LogoWhite from '#/assets/logo-white.png'
 import { useMyRole } from '#/hooks/useAdminRoles'
 
 export const Route = createFileRoute('/(admin)/admin-dashboard')({
   beforeLoad: () => {
-    requireAuthGuard()
+    requireAdminGuard()
   },
   notFoundComponent: NotFound,
   component: AdminDashboardLayout,
@@ -39,6 +40,7 @@ const NAV_ITEMS: NavItem[] = [
 function AdminDashboardLayout() {
   const navigate = useNavigate()
   const location = useLocation()
+  const queryClient = useQueryClient()
   const auth = getAuthPayload()
   const { data: myRole } = useMyRole()
 
@@ -55,6 +57,7 @@ function AdminDashboardLayout() {
 
   const handleLogout = () => {
     storeSessionToken(null)
+    queryClient.clear()
     navigate({ to: '/auth/login' })
   }
 

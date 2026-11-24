@@ -28,9 +28,11 @@ export function useInitiateRegistration() {
     onSuccess: (data) => {
       if (data.data?.otp) {
         setServerGeneratedOtp(data.data.otp)
-        toast.info(`Your verification code is: ${data.data.otp}`, {
-          duration: 10000,
-        })
+        if (import.meta.env.DEV) {
+          toast.info(`Your verification code is: ${data.data.otp}`, {
+            duration: 10000,
+          })
+        }
       }
       setShowOtp(true)
       toast.success('Verification code sent to your phone/email.')

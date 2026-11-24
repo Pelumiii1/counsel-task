@@ -16,6 +16,7 @@ import {
   ExternalLink,
 } from 'lucide-react'
 import { RichTextEditor } from '#/components/ui/RichTextEditor'
+import { RichTextContent, stripHtmlTags } from '#/components/ui/RichTextContent'
 import { toast } from 'sonner'
 import Lock from '../../assets/icons/lock.png'
 import PDF from '../../assets/icons/pdf.png'
@@ -391,7 +392,7 @@ export function MessagesView({
                       </span>
                     )}
                     <p className="text-[13.5px] text-[#737373] font-normal w-full mt-1 leading-normal font-secondary truncate">
-                      {convo.lastSnippet}
+                      {stripHtmlTags(convo.lastSnippet)}
                     </p>
                     {convo.taskStatus?.toLowerCase() === 'completed' && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#E6F1F0] text-[#00726D] border border-[#00726D]/20 mt-1.5 select-none">
@@ -516,7 +517,7 @@ export function MessagesView({
                                 : 'bg-[#E6F1F0] text-[#00726D] rounded-bl-none border border-[#00726d]/5'
                               }`}
                           >
-                            {msg.content}
+                            <RichTextContent content={msg.content} />
                             {msg.fileName && (
                               <button
                                 type="button"

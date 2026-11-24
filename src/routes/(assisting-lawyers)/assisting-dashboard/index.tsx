@@ -18,6 +18,7 @@ import {
   Plus,
 } from 'lucide-react'
 import { RichTextEditor } from '#/components/ui/RichTextEditor'
+import { RichTextContent } from '#/components/ui/RichTextContent'
 import { useTasks, useAssistingMyTasks } from '#/hooks/useTasks'
 import { useCreateProposal, useMyProposals } from '#/hooks/useProposals'
 import { useAssistingProfile, useUpdateAssistingProfile } from '#/hooks/useProfile'
@@ -51,8 +52,12 @@ function AssistingDashboardIndex() {
   // Check if assisting lawyer has completed profile
   const [isProfileFilled, setIsProfileFilled] = useState<boolean>(true)
 
-  // Filter toolbar state
-  const [activeFilter, setActiveFilter] = useState<string>('Matching My Practice')
+  // Filter toolbar state — default to 'All Tasks' so all available open briefs show up immediately
+  const [activeFilter, setActiveFilter] = useState<string>('All Tasks')
+  const [selectedPracticeAreaFilter, setSelectedPracticeAreaFilter] = useState<string>('All')
+  const [selectedCourtFilter, setSelectedCourtFilter] = useState<string>('All')
+  const [selectedDeadlineFilter, setSelectedDeadlineFilter] = useState<string>('All')
+  const [selectedBudgetFilter, setSelectedBudgetFilter] = useState<string>('All')
 
   // Profile Form States (for onboarding mode)
   const [practiceAreas, setPracticeAreas] = useState<string[]>([])
@@ -283,6 +288,7 @@ function AssistingDashboardIndex() {
   ]
 
   const filterButtons = [
+    'All Tasks',
     'Matching My Practice',
     'Practice Area',
     'Court Location',
@@ -290,7 +296,13 @@ function AssistingDashboardIndex() {
     'Budget',
   ]
 
-  const allAvailableTasks: AvailableTask[] =
+  const parseNumericFee = (feeStr: string): number => {
+    const cleaned = (feeStr || '').replace(/[^0-9.]/g, '')
+    const parsed = parseFloat(cleaned)
+    return Number.isNaN(parsed) ? 0 : parsed
+  }
+
+  const allAvailableTasks: (AvailableTask & { rawBudget: number })[] =
     serverTasks && serverTasks.length > 0
       ? serverTasks
         .filter((t) => {
@@ -302,31 +314,148 @@ function AssistingDashboardIndex() {
           }
           return true
         })
-        .map((t) => ({
-          id: t.id.toString(),
-          title: t.title,
-          postedBy: t.postedBy || 'CounselTask Member',
-          court: t.court || t.courtLocation || 'Remote',
-          deadline: t.deadline,
-          practiceArea: t.practiceArea || t.category || 'General Practice',
-          fee: formatCurrency(t.budget),
-          description: t.description || '',
-          tags: ['Matches your practice'],
-        }))
-      : BROWSE_TASKS
+        .map((t) => {
+          const taskPracticeArea = t.practiceArea || t.category || 'General Practice'
+          const matchesMyPractice =
+            practiceAreas.length > 0 &&
+            practiceAreas.some(
+              (pa) =>
+                taskPracticeArea.toLowerCase().includes(pa.toLowerCase()) ||
+                pa.toLowerCase().includes(taskPracticeArea.toLowerCase()),
+            )
+          return {
+            id: t.id.toString(),
+            title: t.title,
+            postedBy: t.postedBy || 'CounselTask Member',
+            court: t.court || t.courtLocation || 'Remote',
+            deadline: t.deadline,
+            practiceArea: taskPracticeArea,
+            fee: formatCurrency(t.budget),
+            rawBudget: parseNumericFee(String(t.budget || '0')),
+            description: t.description || '',
+            tags: matchesMyPractice
+              ? ['Matches your practice', taskPracticeArea]
+              : [taskPracticeArea],
+          }
+        })
+      : BROWSE_TASKS.map((t) => ({ ...t, rawBudget: parseNumericFee(t.fee) }))
 
-  const filteredTasks = allAvailableTasks.filter((task) => {
-    if (activeFilter === 'Matching My Practice' || activeFilter === 'Practice Area') {
-      if (practiceAreas.length === 0) return true
-      return practiceAreas.some(
-        (pa) =>
-          task.practiceArea &&
-          task.practiceArea.toLowerCase().includes(pa.toLowerCase()),
-      )
-    }
-    if (activeFilter === 'Court Location') return task.court.includes('Ikeja')
-    return true
-  })
+  const availablePracticeAreaFilterOptions = Array.from(
+    new Set([
+      ...DEFAULT_PRACTICE_AREAS,
+      ...practiceAreas,
+      ...allAvailableTasks.map((t) => t.practiceArea).filter(Boolean),
+    ]),
+  )
+
+  const availableCourtFilterOptions = Array.from(
+    new Set([
+      ...courtOptions,
+      ...courtsCovered,
+      ...allAvailableTasks.map((t) => t.court).filter(Boolean),
+    ]),
+  )
+
+  const hasActiveFilters =
+    activeFilter !== 'All Tasks' ||
+    selectedPracticeAreaFilter !== 'All' ||
+    selectedCourtFilter !== 'All' ||
+    selectedDeadlineFilter !== 'All' ||
+    selectedBudgetFilter !== 'All'
+
+  const resetAllFilters = () => {
+    setActiveFilter('All Tasks')
+    setSelectedPracticeAreaFilter('All')
+    setSelectedCourtFilter('All')
+    setSelectedDeadlineFilter('All')
+    setSelectedBudgetFilter('All')
+  }
+
+  const filteredTasks = allAvailableTasks
+    .filter((task) => {
+      if (activeFilter === 'Matching My Practice') {
+        if (practiceAreas.length === 0 && courtsCovered.length === 0) return true
+        const matchesArea =
+          practiceAreas.length > 0 &&
+          practiceAreas.some(
+            (pa) =>
+              task.practiceArea &&
+              (task.practiceArea.toLowerCase().includes(pa.toLowerCase()) ||
+                pa.toLowerCase().includes(task.practiceArea.toLowerCase())),
+          )
+        const matchesCourt =
+          courtsCovered.length > 0 &&
+          courtsCovered.some(
+            (c) =>
+              task.court &&
+              (task.court.toLowerCase().includes(c.toLowerCase()) ||
+                c.toLowerCase().includes(task.court.toLowerCase())),
+          )
+        if (!matchesArea && !matchesCourt) return false
+      }
+
+      if (selectedPracticeAreaFilter !== 'All') {
+        if (
+          !task.practiceArea ||
+          !task.practiceArea.toLowerCase().includes(selectedPracticeAreaFilter.toLowerCase())
+        ) {
+          return false
+        }
+      }
+
+      if (selectedCourtFilter !== 'All') {
+        if (
+          !task.court ||
+          !task.court.toLowerCase().includes(selectedCourtFilter.toLowerCase())
+        ) {
+          return false
+        }
+      }
+
+      if (
+        selectedDeadlineFilter === 'Within 3 Days' ||
+        selectedDeadlineFilter === 'Within 7 Days' ||
+        selectedDeadlineFilter === 'Within 30 Days'
+      ) {
+        const maxDays =
+          selectedDeadlineFilter === 'Within 3 Days'
+            ? 3
+            : selectedDeadlineFilter === 'Within 7 Days'
+              ? 7
+              : 30
+        const deadlineDate = new Date(task.deadline)
+        if (!Number.isNaN(deadlineDate.getTime())) {
+          const now = new Date()
+          now.setHours(0, 0, 0, 0)
+          const diffDays = (deadlineDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
+          if (diffDays < 0 || diffDays > maxDays) return false
+        }
+      }
+
+      if (selectedBudgetFilter === 'Under ₦50,000') {
+        if (task.rawBudget >= 50000) return false
+      } else if (selectedBudgetFilter === '₦50,000 – ₦100,000') {
+        if (task.rawBudget < 50000 || task.rawBudget > 100000) return false
+      } else if (selectedBudgetFilter === 'Above ₦100,000') {
+        if (task.rawBudget <= 100000) return false
+      }
+
+      return true
+    })
+    .sort((a, b) => {
+      if (selectedBudgetFilter === 'Highest Fee First') {
+        return b.rawBudget - a.rawBudget
+      }
+      if (selectedBudgetFilter === 'Lowest Fee First') {
+        return a.rawBudget - b.rawBudget
+      }
+      if (selectedDeadlineFilter === 'Soonest First') {
+        const dA = new Date(a.deadline).getTime()
+        const dB = new Date(b.deadline).getTime()
+        if (!Number.isNaN(dA) && !Number.isNaN(dB)) return dA - dB
+      }
+      return 0
+    })
 
   return (
     <div className="flex flex-col w-full min-h-full pb-20 font-secondary">
@@ -425,29 +554,149 @@ function AssistingDashboardIndex() {
                   Browse available tasks
                 </h2>
                 <p className="text-xs sm:text-[13.5px] text-gray-500 font-normal max-w-3xl">
-                  Filtered to match your practice areas and locations. Turn on alerts to get
-                  notified the moment a new one is posted.
+                  View all open briefs and court appearances below, or filter by your practice areas, court locations, deadline, and budget.
                 </p>
               </div>
 
               {/* Filter Pills Toolbar */}
-              <div className="w-full bg-white border border-gray-150 rounded-2xl p-3.5 sm:p-4 shadow-[0_2px_15px_rgba(0,0,0,0.015)] flex items-center gap-2.5 overflow-x-auto">
-                {filterButtons.map((btn) => {
-                  const isActive = activeFilter === btn
-                  return (
+              <div className="w-full bg-white border border-gray-150 rounded-2xl p-3.5 sm:p-4 shadow-[0_2px_15px_rgba(0,0,0,0.015)] flex flex-col gap-3">
+                <div className="flex items-center gap-2.5 overflow-x-auto">
+                  {filterButtons.map((btn) => {
+                    const isActive =
+                      activeFilter === btn ||
+                      (btn === 'Practice Area' && selectedPracticeAreaFilter !== 'All') ||
+                      (btn === 'Court Location' && selectedCourtFilter !== 'All') ||
+                      (btn === 'Deadline' && selectedDeadlineFilter !== 'All') ||
+                      (btn === 'Budget' && selectedBudgetFilter !== 'All')
+
+                    const label =
+                      btn === 'All Tasks'
+                        ? `All Tasks (${allAvailableTasks.length})`
+                        : btn === 'Practice Area' && selectedPracticeAreaFilter !== 'All'
+                          ? `Practice Area: ${selectedPracticeAreaFilter}`
+                          : btn === 'Court Location' && selectedCourtFilter !== 'All'
+                            ? `Court: ${selectedCourtFilter}`
+                            : btn === 'Deadline' && selectedDeadlineFilter !== 'All'
+                              ? `Deadline: ${selectedDeadlineFilter}`
+                              : btn === 'Budget' && selectedBudgetFilter !== 'All'
+                                ? `Budget: ${selectedBudgetFilter}`
+                                : btn
+
+                    return (
+                      <button
+                        key={btn}
+                        type="button"
+                        onClick={() => {
+                          if (btn === 'All Tasks') {
+                            resetAllFilters()
+                          } else {
+                            setActiveFilter(btn)
+                          }
+                        }}
+                        className={`h-9 px-4.5 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap select-none ${isActive
+                            ? 'bg-[#041626] text-white shadow-xs'
+                            : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50/60'
+                          }`}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+
+                  {hasActiveFilters && (
                     <button
-                      key={btn}
                       type="button"
-                      onClick={() => setActiveFilter(btn)}
-                      className={`h-9 px-4.5 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap select-none ${isActive
-                          ? 'bg-[#041626] text-white shadow-xs'
-                          : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50/60'
-                        }`}
+                      onClick={resetAllFilters}
+                      className="h-9 px-3.5 rounded-full text-xs font-medium text-[#00726D] bg-[#E6F1F0] hover:bg-[#d5e8e6] transition cursor-pointer whitespace-nowrap select-none ml-auto"
                     >
-                      {btn}
+                      Clear Filters
                     </button>
-                  )
-                })}
+                  )}
+                </div>
+
+                {/* Contextual Secondary Filter Options for Practice Area / Court Location / Deadline / Budget */}
+                {activeFilter === 'Practice Area' && (
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
+                    <span className="text-[11px] font-semibold text-gray-500 mr-1">Select Practice Area:</span>
+                    {['All', ...availablePracticeAreaFilterOptions].map((area) => (
+                      <button
+                        key={area}
+                        type="button"
+                        onClick={() => setSelectedPracticeAreaFilter(area)}
+                        className={`px-3 py-1 rounded-full text-xs font-medium transition cursor-pointer ${selectedPracticeAreaFilter === area
+                            ? 'bg-[#00726D] text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                          }`}
+                      >
+                        {area === 'All' ? 'All Practice Areas' : area}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {activeFilter === 'Court Location' && (
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
+                    <span className="text-[11px] font-semibold text-gray-500 mr-1">Select Court / Location:</span>
+                    {['All', ...availableCourtFilterOptions].map((court) => (
+                      <button
+                        key={court}
+                        type="button"
+                        onClick={() => setSelectedCourtFilter(court)}
+                        className={`px-3 py-1 rounded-full text-xs font-medium transition cursor-pointer ${selectedCourtFilter === court
+                            ? 'bg-[#00726D] text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                          }`}
+                      >
+                        {court === 'All' ? 'All Locations' : court}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {activeFilter === 'Deadline' && (
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
+                    <span className="text-[11px] font-semibold text-gray-500 mr-1">Filter by Deadline:</span>
+                    {['All', 'Soonest First', 'Within 3 Days', 'Within 7 Days', 'Within 30 Days'].map((dl) => (
+                      <button
+                        key={dl}
+                        type="button"
+                        onClick={() => setSelectedDeadlineFilter(dl)}
+                        className={`px-3 py-1 rounded-full text-xs font-medium transition cursor-pointer ${selectedDeadlineFilter === dl
+                            ? 'bg-[#00726D] text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                          }`}
+                      >
+                        {dl === 'All' ? 'All Deadlines' : dl}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {activeFilter === 'Budget' && (
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
+                    <span className="text-[11px] font-semibold text-gray-500 mr-1">Filter by Budget:</span>
+                    {[
+                      'All',
+                      'Highest Fee First',
+                      'Lowest Fee First',
+                      'Under ₦50,000',
+                      '₦50,000 – ₦100,000',
+                      'Above ₦100,000',
+                    ].map((b) => (
+                      <button
+                        key={b}
+                        type="button"
+                        onClick={() => setSelectedBudgetFilter(b)}
+                        className={`px-3 py-1 rounded-full text-xs font-medium transition cursor-pointer ${selectedBudgetFilter === b
+                            ? 'bg-[#00726D] text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                          }`}
+                      >
+                        {b === 'All' ? 'All Budgets' : b}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Task Cards List or Empty State */}
@@ -500,9 +749,10 @@ function AssistingDashboardIndex() {
                         </div>
 
                         {/* Description */}
-                        <p className="text-xs sm:text-[13.5px] text-black leading-relaxed font-normal">
-                          {task.description}
-                        </p>
+                        <RichTextContent
+                          content={task.description}
+                          className="text-xs sm:text-[13.5px] text-black leading-relaxed font-normal"
+                        />
 
                         {/* Footer Row: Tags & View Task Action */}
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
@@ -545,7 +795,7 @@ function AssistingDashboardIndex() {
                 <div className="w-full bg-white border border-gray-150 rounded-2xl p-10 sm:p-14 shadow-[0_2px_15px_rgba(0,0,0,0.015)] flex flex-col items-center text-center">
                   {/* Icon Container */}
                   <div className="w-16 h-16 rounded-2xl bg-[#E6F1F0] flex items-center justify-center mb-5 text-[#00726D] shadow-xs select-none">
-                    {activeFilter === 'Matching My Practice' ? (
+                    {!hasActiveFilters ? (
                       <Briefcase className="w-8 h-8 text-[#00726D] stroke-[1.75]" />
                     ) : (
                       <SearchX className="w-8 h-8 text-[#00726D] stroke-[1.75]" />
@@ -554,28 +804,34 @@ function AssistingDashboardIndex() {
 
                   {/* Title */}
                   <h3 className="text-lg sm:text-xl font-semibold text-gray-900 font-primary">
-                    {activeFilter === 'Matching My Practice'
+                    {!hasActiveFilters
                       ? 'No available tasks right now'
-                      : `No tasks found for "${activeFilter}"`}
+                      : `No tasks found matching your filter`}
                   </h3>
 
                   {/* Description */}
                   <p className="text-xs sm:text-sm text-gray-500 max-w-md mt-2 leading-relaxed font-normal">
-                    {activeFilter === 'Matching My Practice'
+                    {!hasActiveFilters
                       ? 'There are currently no open briefs or court appearances available. Engaging lawyers post new tasks regularly — check back shortly or make sure your practice alerts are active.'
-                      : 'There are currently no tasks matching the selected filter. Try resetting your filter to view all available briefs.'}
+                      : allAvailableTasks.length > 0
+                        ? `There are ${allAvailableTasks.length} open task(s) available, but none match your active filter. Reset filters below to view all available tasks.`
+                        : 'There are currently no tasks matching the selected filter. Try resetting your filter to view all available briefs.'}
                   </p>
 
                   {/* Action Buttons */}
                   <div className="flex flex-wrap items-center justify-center gap-3 mt-6 select-none">
-                    {activeFilter !== 'Matching My Practice' && (
+                    {hasActiveFilters && (
                       <button
                         type="button"
-                        onClick={() => setActiveFilter('Matching My Practice')}
+                        onClick={resetAllFilters}
                         className="h-10 px-5 rounded-xl bg-[#041626] hover:bg-[#08223a] text-white text-xs sm:text-sm font-medium transition cursor-pointer shadow-xs active:scale-[0.98] inline-flex items-center gap-2"
                       >
                         <SlidersHorizontal className="w-3.5 h-3.5" />
-                        <span>Reset Filters</span>
+                        <span>
+                          {allAvailableTasks.length > 0
+                            ? `View All Tasks (${allAvailableTasks.length})`
+                            : 'Reset Filters'}
+                        </span>
                       </button>
                     )}
 
@@ -1115,9 +1371,10 @@ function AssistingDashboardIndex() {
                 <span className="text-[11px] font-semibold text-gray-500 uppercase block mb-1">
                   Brief Overview
                 </span>
-                <p className="text-xs text-gray-700 leading-relaxed">
-                  {selectedTask.description}
-                </p>
+                <RichTextContent
+                  content={selectedTask.description}
+                  className="text-xs text-gray-700 leading-relaxed"
+                />
               </div>
 
               <div>

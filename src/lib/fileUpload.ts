@@ -97,6 +97,12 @@ export async function openSecureFile(fileIdentifierOrUrl?: string) {
     const url = await getFileDownloadUrl(fileIdentifierOrUrl)
     toast.dismiss(toastId)
     if (url) {
+      const isSafeProtocol =
+        /^https?:\/\//i.test(url) || url.startsWith('/api/files/')
+      if (!isSafeProtocol) {
+        toast.error('Blocked potentially unsafe file download URL.')
+        return
+      }
       window.open(url, '_blank', 'noopener,noreferrer')
     }
   } catch (err: any) {

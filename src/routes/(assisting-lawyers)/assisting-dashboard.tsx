@@ -7,7 +7,8 @@ import {
   redirect,
   useNavigate,
 } from '@tanstack/react-router'
-import { getAuthPayload, requireAuthGuard, storeSessionToken } from '#/lib/authGuard'
+import { useQueryClient } from '@tanstack/react-query'
+import { requireAuthGuard, storeSessionToken } from '#/lib/authGuard'
 import { Bell, ChevronsUpDown, LogOut } from 'lucide-react'
 import { toast } from 'sonner'
 import LogoWhite from '#/assets/logo-white.png'
@@ -27,6 +28,7 @@ export const Route = createFileRoute(
 function AssistingDashboardLayout() {
   const location = useLocation()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { data: profile } = useAssistingProfile()
 
   const [showLogoutModal, setShowLogoutModal] = useState(false)
@@ -37,6 +39,7 @@ function AssistingDashboardLayout() {
 
   const confirmLogout = () => {
     storeSessionToken(null)
+    queryClient.clear()
     navigate({ to: '/auth/login' })
   }
   const { data: conversations } = useConversations('assisting')

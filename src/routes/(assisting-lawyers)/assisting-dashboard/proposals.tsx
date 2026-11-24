@@ -1,3 +1,4 @@
+import { RichTextContent } from '#/components/ui/RichTextContent'
 import { useAssistingProfile } from '#/hooks/useProfile'
 import { useMyProposals, useWithdrawProposal } from '#/hooks/useProposals'
 import { formatCurrency } from '#/lib/formatters'
@@ -285,9 +286,9 @@ function MyProposalsPage() {
                 <span className="text-xs font-semibold text-gray-500">
                   Your Cover Note
                 </span>
-                <p className="text-xs sm:text-sm text-gray-700 leading-relaxed bg-gray-50 p-4 rounded-xl border border-gray-150">
-                  "{selectedProposalForModal.note}"
-                </p>
+                <div className="text-xs sm:text-sm text-gray-700 leading-relaxed bg-gray-50 p-4 rounded-xl border border-gray-150">
+                  <RichTextContent content={selectedProposalForModal.note} />
+                </div>
               </div>
 
               <div className="flex items-center justify-between pt-1">

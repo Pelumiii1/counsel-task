@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { CheckCheck, Bell, Loader2 } from 'lucide-react'
+import { stripHtmlTags } from '#/components/ui/RichTextContent'
 import CardIcon from '#/assets/icons/card.png'
 import ClipboardIcon from '#/assets/icons/clipboard.png'
 import ChatIcon from '#/assets/icons/chat.png'
@@ -142,7 +143,7 @@ function NotificationsPage() {
                     )}
                   </div>
                   <p className="text-[11px] sm:text-sm text-black font-normal leading-relaxed">
-                    {item.content}
+                    {stripHtmlTags(item.content)}
                   </p>
                   <span className="text-[10px] sm:text-[12px] text-gray-500 font-normal select-none">
                     {item.timeFormatted}

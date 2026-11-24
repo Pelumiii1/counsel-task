@@ -27,12 +27,16 @@ export function getCookie(name: string): string | null {
 export function setCookie(name: string, value: string, days = 7): void {
   if (typeof document === 'undefined') return
   const expires = new Date(Date.now() + days * 864e5).toUTCString()
-  document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`
+  const secureFlag =
+    typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax${secureFlag}`
 }
 
 export function removeCookie(name: string): void {
   if (typeof document === 'undefined') return
-  document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax`
+  const secureFlag =
+    typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax${secureFlag}`
 }
 
 export function getStoredSessionToken(): string | null {
@@ -62,6 +66,7 @@ export function storeSessionToken(token: string | null): void {
     sessionStorage.removeItem('sessionToken')
     localStorage.removeItem('counsel_session_token')
     localStorage.removeItem('counsel_auth_token')
+    localStorage.removeItem('counsel_registration_store')
     removeCookie('sessionToken')
     removeCookie('counsel_auth_token')
   }
@@ -71,9 +76,14 @@ export function decodeToken(token: string): JwtPayload | null {
   try {
     const parts = token.split('.')
     if (parts.length < 2) return null
-    const payload = parts[1]
-    const decoded = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
-    return JSON.parse(decoded) as JwtPayload
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/')
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=')
+    const decoded = atob(padded)
+    const parsed = JSON.parse(decoded) as JwtPayload
+    if (!parsed || typeof parsed.sub !== 'string' || !parsed.sub.trim()) {
+      return null
+    }
+    return parsed
   } catch {
     return null
   }
@@ -111,6 +121,21 @@ export function requireAuthGuard() {
   const auth = getAuthPayload()
   if (!auth) {
     throw redirect({ to: '/auth/login' })
+  }
+  return auth
+}
+
+/**
+ * Admin role guard for `/admin-dashboard` routes.
+ * Ensures the user is authenticated AND has `ROLE_ADMIN`.
+ */
+export function requireAdminGuard() {
+  if (typeof window === 'undefined') {
+    return
+  }
+  const auth = requireAuthGuard()
+  if (auth && auth.role !== 'ROLE_ADMIN') {
+    throw redirect({ to: dashboardPathForRole(auth.role) })
   }
   return auth
 }
