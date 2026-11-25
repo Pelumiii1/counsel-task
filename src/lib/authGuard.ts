@@ -1,4 +1,5 @@
-import { redirect } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+import { redirect, useLocation, useNavigate } from '@tanstack/react-router'
 
 /**
  * JWT payload decoder and session token manager.
@@ -165,4 +166,59 @@ export function dashboardPathForRole(role?: string): string {
     default:
       return '/engaging-dashboard'
   }
+}
+
+/**
+ * Client-side reactive auth guard hook for dashboard layouts.
+ * Prevents SSR hydration bypass, direct URL access after logout, and browser back-button access.
+ */
+export function useRequireAuth(options?: { requiredRole?: string }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const requiredRole = options?.requiredRole
+
+  const [isHydrated, setIsHydrated] = useState(false)
+  const [auth, setAuth] = useState<JwtPayload | null>(() =>
+    typeof window !== 'undefined' ? getAuthPayload() : null,
+  )
+
+  useEffect(() => {
+    setIsHydrated(true)
+
+    const verify = () => {
+      const currentAuth = getAuthPayload()
+      setAuth(currentAuth)
+
+      if (!currentAuth) {
+        navigate({ to: '/auth/login', replace: true })
+        return
+      }
+
+      if (requiredRole && currentAuth.role !== requiredRole) {
+        navigate({ to: dashboardPathForRole(currentAuth.role), replace: true })
+      }
+    }
+
+    verify()
+
+    const handlePageShow = () => verify()
+    const handleStorage = () => verify()
+
+    window.addEventListener('pageshow', handlePageShow)
+    window.addEventListener('storage', handleStorage)
+    window.addEventListener('popstate', handlePageShow)
+
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow)
+      window.removeEventListener('storage', handleStorage)
+      window.removeEventListener('popstate', handlePageShow)
+    }
+  }, [location.pathname, navigate, requiredRole])
+
+  const isAuthorized =
+    isHydrated &&
+    Boolean(auth) &&
+    (!requiredRole || auth?.role === requiredRole)
+
+  return { auth, isAuthorized }
 }

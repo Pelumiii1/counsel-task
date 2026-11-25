@@ -7,7 +7,8 @@ import {
   useNavigate,
 } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { requireAuthGuard, storeSessionToken } from '#/lib/authGuard'
+import { requireAuthGuard, storeSessionToken, useRequireAuth } from '#/lib/authGuard'
+import { useRegistrationStore } from '#/store/useRegistrationStore'
 import { Bell, ChevronsUpDown, LogOut } from 'lucide-react'
 import { toast } from 'sonner'
 import LogoWhite from '#/assets/logo-white.png'
@@ -26,6 +27,8 @@ function DashboardLayout() {
   const location = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { isAuthorized } = useRequireAuth()
+  const resetRegistration = useRegistrationStore((state) => state.resetRegistration)
   const { data: profile } = useEngagingProfile()
 
   const [showLogoutModal, setShowLogoutModal] = useState(false)
@@ -35,10 +38,13 @@ function DashboardLayout() {
   }
 
   const confirmLogout = () => {
+    setShowLogoutModal(false)
+    resetRegistration()
     storeSessionToken(null)
     queryClient.clear()
-    navigate({ to: '/auth/login' })
+    navigate({ to: '/auth/login', replace: true })
   }
+
   const { data: conversations } = useConversations('engaging')
   const { data: notifications } = useNotifications('engaging')
   const prevUnreadNotifsRef = useRef<number | null>(null)
@@ -60,6 +66,10 @@ function DashboardLayout() {
     }
     prevUnreadNotifsRef.current = unreadNotificationsCount
   }, [unreadNotificationsCount, notifications])
+
+  if (!isAuthorized) {
+    return null
+  }
 
   const fullName = profile?.fullName || 'Funke Adeyemi'
   const roleName = 'Engaging Lawyer'

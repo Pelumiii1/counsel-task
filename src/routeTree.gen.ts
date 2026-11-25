@@ -44,8 +44,8 @@ import { Route as assistingLawyersAssistingDashboardApplyTaskIdRouteImport } fro
 import { Route as assistingLawyersAssistingDashboardMessagesTaskIdRouteImport } from './routes/(assisting-lawyers)/assisting-dashboard/messages.$taskId'
 import { Route as assistingLawyersAssistingDashboardRequestSentTaskIdRouteImport } from './routes/(assisting-lawyers)/assisting-dashboard/request-sent.$taskId'
 import { Route as assistingLawyersAssistingDashboardTaskTaskIdRouteImport } from './routes/(assisting-lawyers)/assisting-dashboard/task.$taskId'
-import { Route as engagingLaywersAuthLoginIndexRouteImport } from './routes/(engaging-laywers)/auth/login/index'
-import { Route as engagingLaywersAuthRegisterIndexRouteImport } from './routes/(engaging-laywers)/auth/register/index'
+import { Route as authAuthLoginIndexRouteImport } from './routes/(auth)/auth/login/index'
+import { Route as authAuthRegisterIndexRouteImport } from './routes/(auth)/auth/register/index'
 import { Route as engagingLaywersEngagingDashboardFundTaskTaskIdRouteImport } from './routes/(engaging-laywers)/engaging-dashboard/fund-task.$taskId'
 import { Route as engagingLaywersEngagingDashboardMessagesTaskIdRouteImport } from './routes/(engaging-laywers)/engaging-dashboard/messages.$taskId'
 import { Route as engagingLaywersEngagingDashboardReviewProposalsTaskIdRouteImport } from './routes/(engaging-laywers)/engaging-dashboard/review-proposals.$taskId'
@@ -260,18 +260,16 @@ const assistingLawyersAssistingDashboardTaskTaskIdRoute =
     path: '/task/$taskId',
     getParentRoute: () => assistingLawyersAssistingDashboardRoute,
   } as any)
-const engagingLaywersAuthLoginIndexRoute =
-  engagingLaywersAuthLoginIndexRouteImport.update({
-    id: '/(engaging-laywers)/auth/login/',
-    path: '/auth/login/',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const engagingLaywersAuthRegisterIndexRoute =
-  engagingLaywersAuthRegisterIndexRouteImport.update({
-    id: '/(engaging-laywers)/auth/register/',
-    path: '/auth/register/',
-    getParentRoute: () => rootRouteImport,
-  } as any)
+const authAuthLoginIndexRoute = authAuthLoginIndexRouteImport.update({
+  id: '/(auth)/auth/login/',
+  path: '/auth/login/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const authAuthRegisterIndexRoute = authAuthRegisterIndexRouteImport.update({
+  id: '/(auth)/auth/register/',
+  path: '/auth/register/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const engagingLaywersEngagingDashboardFundTaskTaskIdRoute =
   engagingLaywersEngagingDashboardFundTaskTaskIdRouteImport.update({
     id: '/fund-task/$taskId',
@@ -351,8 +349,8 @@ export interface FileRoutesByFullPath {
   '/engaging-dashboard/your-rating/$taskId': typeof engagingLaywersEngagingDashboardYourRatingTaskIdRoute
   '/admin-dashboard/lawyers/': typeof adminAdminDashboardLawyersIndexRoute
   '/admin-dashboard/tasks/': typeof adminAdminDashboardTasksIndexRoute
-  '/auth/login/': typeof engagingLaywersAuthLoginIndexRoute
-  '/auth/register/': typeof engagingLaywersAuthRegisterIndexRoute
+  '/auth/login/': typeof authAuthLoginIndexRoute
+  '/auth/register/': typeof authAuthRegisterIndexRoute
 }
 export interface FileRoutesByTo {
   '/complaints-policy': typeof landingpageComplaintsPolicyRoute
@@ -391,8 +389,8 @@ export interface FileRoutesByTo {
   '/engaging-dashboard/your-rating/$taskId': typeof engagingLaywersEngagingDashboardYourRatingTaskIdRoute
   '/admin-dashboard/lawyers': typeof adminAdminDashboardLawyersIndexRoute
   '/admin-dashboard/tasks': typeof adminAdminDashboardTasksIndexRoute
-  '/auth/login': typeof engagingLaywersAuthLoginIndexRoute
-  '/auth/register': typeof engagingLaywersAuthRegisterIndexRoute
+  '/auth/login': typeof authAuthLoginIndexRoute
+  '/auth/register': typeof authAuthRegisterIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -437,8 +435,8 @@ export interface FileRoutesById {
   '/(engaging-laywers)/engaging-dashboard/your-rating/$taskId': typeof engagingLaywersEngagingDashboardYourRatingTaskIdRoute
   '/(admin)/admin-dashboard/lawyers/': typeof adminAdminDashboardLawyersIndexRoute
   '/(admin)/admin-dashboard/tasks/': typeof adminAdminDashboardTasksIndexRoute
-  '/(engaging-laywers)/auth/login/': typeof engagingLaywersAuthLoginIndexRoute
-  '/(engaging-laywers)/auth/register/': typeof engagingLaywersAuthRegisterIndexRoute
+  '/(auth)/auth/login/': typeof authAuthLoginIndexRoute
+  '/(auth)/auth/register/': typeof authAuthRegisterIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -569,8 +567,8 @@ export interface FileRouteTypes {
     | '/(engaging-laywers)/engaging-dashboard/your-rating/$taskId'
     | '/(admin)/admin-dashboard/lawyers/'
     | '/(admin)/admin-dashboard/tasks/'
-    | '/(engaging-laywers)/auth/login/'
-    | '/(engaging-laywers)/auth/register/'
+    | '/(auth)/auth/login/'
+    | '/(auth)/auth/register/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -581,8 +579,8 @@ export interface RootRouteChildren {
   landingpagePrivacyPolicyRoute: typeof landingpagePrivacyPolicyRoute
   landingpageTermsOfUseRoute: typeof landingpageTermsOfUseRoute
   landingpageIndexRoute: typeof landingpageIndexRoute
-  engagingLaywersAuthLoginIndexRoute: typeof engagingLaywersAuthLoginIndexRoute
-  engagingLaywersAuthRegisterIndexRoute: typeof engagingLaywersAuthRegisterIndexRoute
+  authAuthLoginIndexRoute: typeof authAuthLoginIndexRoute
+  authAuthRegisterIndexRoute: typeof authAuthRegisterIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -832,18 +830,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof assistingLawyersAssistingDashboardTaskTaskIdRouteImport
       parentRoute: typeof assistingLawyersAssistingDashboardRoute
     }
-    '/(engaging-laywers)/auth/login/': {
-      id: '/(engaging-laywers)/auth/login/'
+    '/(auth)/auth/login/': {
+      id: '/(auth)/auth/login/'
       path: '/auth/login'
       fullPath: '/auth/login/'
-      preLoaderRoute: typeof engagingLaywersAuthLoginIndexRouteImport
+      preLoaderRoute: typeof authAuthLoginIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/(engaging-laywers)/auth/register/': {
-      id: '/(engaging-laywers)/auth/register/'
+    '/(auth)/auth/register/': {
+      id: '/(auth)/auth/register/'
       path: '/auth/register'
       fullPath: '/auth/register/'
-      preLoaderRoute: typeof engagingLaywersAuthRegisterIndexRouteImport
+      preLoaderRoute: typeof authAuthRegisterIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(engaging-laywers)/engaging-dashboard/fund-task/$taskId': {
@@ -1074,8 +1072,8 @@ const rootRouteChildren: RootRouteChildren = {
   landingpagePrivacyPolicyRoute: landingpagePrivacyPolicyRoute,
   landingpageTermsOfUseRoute: landingpageTermsOfUseRoute,
   landingpageIndexRoute: landingpageIndexRoute,
-  engagingLaywersAuthLoginIndexRoute: engagingLaywersAuthLoginIndexRoute,
-  engagingLaywersAuthRegisterIndexRoute: engagingLaywersAuthRegisterIndexRoute,
+  authAuthLoginIndexRoute: authAuthLoginIndexRoute,
+  authAuthRegisterIndexRoute: authAuthRegisterIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

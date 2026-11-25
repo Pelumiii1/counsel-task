@@ -1,6 +1,6 @@
+import { useState } from 'react'
 import {
   createFileRoute,
-  redirect,
   useNavigate,
   Outlet,
   Link,
@@ -8,7 +8,12 @@ import {
 } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Bell, ChevronsUpDown, LogOut } from 'lucide-react'
-import { getAuthPayload, requireAdminGuard, storeSessionToken } from '#/lib/authGuard'
+import {
+  requireAdminGuard,
+  storeSessionToken,
+  useRequireAuth,
+} from '#/lib/authGuard'
+import { useRegistrationStore } from '#/store/useRegistrationStore'
 import { NotFound } from '#/components/NotFound'
 import LogoWhite from '#/assets/logo-white.png'
 import { useMyRole } from '#/hooks/useAdminRoles'
@@ -41,8 +46,10 @@ function AdminDashboardLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   const queryClient = useQueryClient()
-  const auth = getAuthPayload()
+  const { auth, isAuthorized } = useRequireAuth({ requiredRole: 'ROLE_ADMIN' })
+  const resetRegistration = useRegistrationStore((state) => state.resetRegistration)
   const { data: myRole } = useMyRole()
+  const [showLogoutModal, setShowLogoutModal] = useState(false)
 
   const firstName = (auth as any)?.firstName || 'Admin'
   const lastName = (auth as any)?.lastName || 'User'
@@ -56,9 +63,19 @@ function AdminDashboardLayout() {
     .toUpperCase()
 
   const handleLogout = () => {
+    setShowLogoutModal(true)
+  }
+
+  const confirmLogout = () => {
+    setShowLogoutModal(false)
+    resetRegistration()
     storeSessionToken(null)
     queryClient.clear()
-    navigate({ to: '/auth/login' })
+    navigate({ to: '/auth/login', replace: true })
+  }
+
+  if (!isAuthorized) {
+    return null
   }
 
   const isNavActive = (path: string) => {
@@ -198,6 +215,44 @@ function AdminDashboardLayout() {
           <Outlet />
         </main>
       </div>
+
+      {/* Logout Confirmation Modal */}
+      {showLogoutModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+          onClick={() => setShowLogoutModal(false)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-sm mx-4 flex flex-col gap-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div>
+              <h2 className="font-primary text-xl font-semibold text-[#00726D]">
+                Log out?
+              </h2>
+              <p className="mt-2 font-secondary text-sm text-gray-500 leading-relaxed">
+                Are you sure you want to log out of your admin account? You'll need to sign in again to access the admin dashboard.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setShowLogoutModal(false)}
+                className="h-10 px-5 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 text-sm font-medium transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmLogout}
+                className="h-10 px-5 rounded-xl bg-[#00726D] hover:bg-[#005c58] text-white text-sm font-medium transition cursor-pointer active:scale-[0.98]"
+              >
+                Log Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

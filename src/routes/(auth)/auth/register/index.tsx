@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { requireGuestGuard } from '#/lib/authGuard'
 import logoNew from '../../../../assets/logo-new.png'
-import Seal from '../../../../assets/engaging-lawyers/counseltask-verification-seal 3.png'
+import logoWhite from '../../../../assets/logo-white.svg'
 import { AccountDetailsForm } from '#/components/engaging-lawyers/AccountDetailsForm'
 import { OtpConfirmationForm } from '#/components/engaging-lawyers/OtpConfirmationForm'
 import { ProfessionalCredentialsForm } from '#/components/engaging-lawyers/ProfessionalCredentialsForm'
@@ -13,8 +13,9 @@ import {
   useVerifyOtp,
   useSubmitCredentials,
 } from '#/hooks/useRegistration'
+import { uploadFile } from '#/lib/fileUpload'
 
-export const Route = createFileRoute('/(engaging-laywers)/auth/register/')({
+export const Route = createFileRoute('/(auth)/auth/register/')({
   beforeLoad: () => {
     requireGuestGuard()
   },
@@ -93,14 +94,40 @@ function AuthRegisterPage() {
   }
 
   // Handle Step 2 Submit (Credentials)
-  const handleProceedStep2 = () => {
+  const [isUploadingDocs, setIsUploadingDocs] = useState(false)
+
+  const handleProceedStep2 = async () => {
+    setIsUploadingDocs(true)
+    let receiptUrl = practisingFeeReceipt?.name || 'Practising_Fee_Receipt.pdf'
+    let govIdUrl = governmentId?.name || 'NIN_Slip.pdf'
+    let supportUrl = supportingCredentials?.name
+
+    try {
+      if (practisingFeeReceipt) {
+        const res = await uploadFile(practisingFeeReceipt, 'credentials')
+        receiptUrl = res.url || receiptUrl
+      }
+      if (governmentId) {
+        const res = await uploadFile(governmentId, 'credentials')
+        govIdUrl = res.url || govIdUrl
+      }
+      if (supportingCredentials) {
+        const res = await uploadFile(supportingCredentials, 'credentials')
+        supportUrl = res.url || supportUrl
+      }
+    } catch (_) {
+      // Fallback to filename if storage upload is unavailable
+    } finally {
+      setIsUploadingDocs(false)
+    }
+
     credentialsMutation.mutate({
       email,
       callToBarDate,
       enrolmentNumber,
-      practisingFeeReceiptUrl: practisingFeeReceipt?.name || 'Practising_Fee_Receipt.pdf',
-      governmentIdUrl: governmentId?.name || 'NIN_Slip.pdf',
-      supportingCredentialsUrl: supportingCredentials?.name,
+      practisingFeeReceiptUrl: receiptUrl,
+      governmentIdUrl: govIdUrl,
+      supportingCredentialsUrl: supportUrl,
     })
   }
 
@@ -108,7 +135,7 @@ function AuthRegisterPage() {
     <main className="min-h-screen bg-[#f9fafb] text-[#242424] grid grid-cols-1 lg:grid-cols-2">
       {/* Left side: Premium Verification Seal Panel */}
       <section className="relative hidden lg:flex h-screen items-center justify-center bg-linear-to-b from-[#011422] to-[#042137] overflow-hidden">
-        <img src={Seal} alt="Engaging Lawyer seal" />
+        <img src={logoWhite} alt="CounselTask" />
       </section>
 
       {/* Right side: Onboarding Form Panel */}
@@ -157,7 +184,7 @@ function AuthRegisterPage() {
                 callToBarDate,
                 enrolmentNumber,
               }}
-              isLoading={credentialsMutation.isPending}
+              isLoading={credentialsMutation.isPending || isUploadingDocs}
               onChange={(key, val) => setStep2Values({ [key]: val })}
               practisingFeeReceipt={practisingFeeReceipt}
               setPractisingFeeReceipt={setPractisingFeeReceipt}

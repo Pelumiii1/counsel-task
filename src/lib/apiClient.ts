@@ -20,10 +20,21 @@ export const apiClient = axios.create({
   },
 })
 
-// Attach session token if present
+// Attach session token (or registration step token) if present
 apiClient.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
-    const token = getStoredSessionToken()
+    let token = getStoredSessionToken()
+    if (!token) {
+      try {
+        const regStorage = window.localStorage.getItem('counseltask-registration-storage')
+        if (regStorage) {
+          const parsed = JSON.parse(regStorage)
+          token = parsed?.state?.token || null
+        }
+      } catch {
+        // ignore JSON parse errors
+      }
+    }
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`
     }

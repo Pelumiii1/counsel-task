@@ -1,15 +1,18 @@
 import { useState, useMemo } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Search,
   SlidersHorizontal,
   CircleUserRound,
+  CheckCircle2,
   Eye,
   X,
   Loader2,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { apiClient } from '#/lib/apiClient'
+import { useHasPermission } from '#/hooks/useAdminRoles'
 
 export const Route = createFileRoute('/(admin)/admin-dashboard/lawyers/')({
   component: AdminLawyersListPage,
@@ -59,6 +62,8 @@ function StatusBadge({
 
 function AdminLawyersListPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const canManageLawyers = useHasPermission('MANAGE_LAWYERS')
 
   // Fetch lawyers from live backend
   const { data: lawyers = [], isFetching } = useQuery<AdminLawyerItem[]>({
@@ -66,6 +71,23 @@ function AdminLawyersListPage() {
     queryFn: async () => {
       const res = await apiClient.get<AdminLawyerItem[]>('/admin/lawyers')
       return res.data
+    },
+  })
+
+  const approveLawyerMutation = useMutation({
+    mutationFn: async (lawyerId: string) => {
+      const res = await apiClient.patch(`/admin/lawyers/${lawyerId}/verification`, {
+        status: 'VERIFIED',
+      })
+      return res.data
+    },
+    onSuccess: (data: any) => {
+      toast.success(data?.message || 'Lawyer verified and approved!')
+      queryClient.invalidateQueries({ queryKey: ['admin', 'lawyers'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'overview'] })
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || 'Failed to approve lawyer')
     },
   })
 
@@ -252,14 +274,27 @@ function AdminLawyersListPage() {
                       className="py-4 px-6"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <Link
-                        to="/admin-dashboard/lawyers/$lawyerId"
-                        params={{ lawyerId: lawyer.id }}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition cursor-pointer shadow-2xs no-underline"
-                      >
-                        <span>View</span>
-                        <Eye className="w-3.5 h-3.5 text-gray-500" />
-                      </Link>
+                      <div className="flex items-center gap-2">
+                        {lawyer.verification !== 'Verified' && canManageLawyers && (
+                          <button
+                            type="button"
+                            disabled={approveLawyerMutation.isPending}
+                            onClick={() => approveLawyerMutation.mutate(lawyer.id)}
+                            className="inline-flex items-center gap-1 rounded-md bg-[#00726D] hover:bg-[#005c58] px-2.5 py-1 text-xs font-medium text-white transition cursor-pointer shadow-2xs disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Approve</span>
+                          </button>
+                        )}
+                        <Link
+                          to="/admin-dashboard/lawyers/$lawyerId"
+                          params={{ lawyerId: lawyer.id }}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition cursor-pointer shadow-2xs no-underline"
+                        >
+                          <span>View</span>
+                          <Eye className="w-3.5 h-3.5 text-gray-500" />
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))
