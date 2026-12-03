@@ -14,8 +14,16 @@ import {
   useSubmitCredentials,
 } from '#/hooks/useRegistration'
 import { uploadFile } from '#/lib/fileUpload'
+import { buildSeoHead } from '#/lib/seo'
 
 export const Route = createFileRoute('/(auth)/auth/register/')({
+  head: () =>
+    buildSeoHead({
+      title: 'Create Account',
+      description:
+        'Join CounselTask — the verified Nigerian lawyer-only marketplace for holding briefs, court appearances, drafting, and legal research.',
+      path: '/auth/register',
+    }),
   beforeLoad: () => {
     requireGuestGuard()
   },

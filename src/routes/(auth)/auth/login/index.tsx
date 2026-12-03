@@ -11,8 +11,16 @@ import {
   requiredMark,
 } from '#/components/engaging-lawyers/constants'
 import { useLogin, useVerifyLoginOtp, useFinalizeLogin } from '#/hooks/useAuth'
+import { buildSeoHead } from '#/lib/seo'
 
 export const Route = createFileRoute('/(auth)/auth/login/')({
+  head: () =>
+    buildSeoHead({
+      title: 'Sign In',
+      description:
+        'Sign in to your CounselTask account to post legal tasks, accept briefs, and manage escrow-protected engagements.',
+      path: '/auth/login',
+    }),
   beforeLoad: () => {
     requireGuestGuard()
   },
