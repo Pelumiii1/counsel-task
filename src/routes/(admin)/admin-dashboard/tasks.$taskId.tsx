@@ -165,11 +165,11 @@ function AdminTaskDetailPage() {
       role: 'Engaging Lawyer',
       initials: task.engagingInitials || 'EL',
       email: task.engagingLawyerEmail || 'client@counseltask.ng',
-      phone: task.engagingLawyerPhone || '090 123 456 78',
-      status: 'ACTIVE',
-      joined: '15 Jan 2026',
-      tasksPosted: Number(task.engagingStats?.tasksPosted ?? 1),
-      activeTasks: Number(task.engagingStats?.activeTasks ?? 1),
+      phone: task.engagingLawyerPhone || 'N/A',
+      status: String(task.engagingStats?.status || 'ACTIVE'),
+      joined: String(task.engagingStats?.joined || 'N/A'),
+      tasksPosted: Number(task.engagingStats?.tasksPosted ?? 0),
+      activeTasks: Number(task.engagingStats?.activeTasks ?? 0),
       completedTasks: Number(task.engagingStats?.completedTasks ?? 0),
     })
   }
@@ -180,11 +180,11 @@ function AdminTaskDetailPage() {
       role: 'Assisting Lawyer',
       initials: task.assistingInitials || 'AL',
       email: task.assistingLawyerEmail || 'lawyer@counseltask.ng',
-      phone: task.assistingLawyerPhone || '090 56276 222 22',
-      status: 'ACTIVE',
-      joined: '10 Feb 2026',
+      phone: task.assistingLawyerPhone || 'N/A',
+      status: String(task.assistingStats?.status || 'ACTIVE'),
+      joined: String(task.assistingStats?.joined || 'N/A'),
       tasksPosted: Number(task.assistingStats?.tasksPosted ?? 0),
-      activeTasks: Number(task.assistingStats?.activeTasks ?? 1),
+      activeTasks: Number(task.assistingStats?.activeTasks ?? 0),
       completedTasks: Number(task.assistingStats?.completedTasks ?? 0),
     })
   }
