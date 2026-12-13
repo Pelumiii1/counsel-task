@@ -72,7 +72,6 @@ function AdminRolesPage() {
   const [staffFirstName, setStaffFirstName] = useState('')
   const [staffLastName, setStaffLastName] = useState('')
   const [staffEmail, setStaffEmail] = useState('')
-  const [staffPassword, setStaffPassword] = useState('')
   const [staffRoleId, setStaffRoleId] = useState<number | ''>('')
 
   // Form states for create/edit
@@ -196,7 +195,6 @@ function AdminRolesPage() {
     setStaffFirstName('')
     setStaffLastName('')
     setStaffEmail('')
-    setStaffPassword('')
     setStaffRoleId(roles[0]?.id || '')
     setIsCreateStaffModalOpen(true)
   }
@@ -217,7 +215,6 @@ function AdminRolesPage() {
         firstName: staffFirstName.trim() || 'Admin',
         lastName: staffLastName.trim() || 'Staff',
         email: staffEmail.trim(),
-        password: staffPassword.trim() || undefined,
         roleId: Number(staffRoleId),
       },
       {
@@ -1251,21 +1248,8 @@ function AdminRolesPage() {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  Temporary Password
-                </label>
-                <input
-                  type="text"
-                  value={staffPassword}
-                  onChange={(e) => setStaffPassword(e.target.value)}
-                  placeholder="Default: Staff123! (or set custom)"
-                  className="w-full h-10 px-3.5 rounded-xl border border-gray-200 bg-white text-xs sm:text-sm font-mono text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#00726D]/20 focus:border-[#00726D] transition shadow-2xs"
-                />
-                <p className="mt-1 text-[11px] text-gray-400">
-                  If left empty, will default to{' '}
-                  <strong className="font-mono text-gray-600">Staff123!</strong>
-                </p>
+              <div className="rounded-xl border border-[#BBEBE6] bg-[#E8F7F5]/60 px-3.5 py-2.5 text-[11px] text-[#00726D]">
+                A secure random password will be automatically generated and emailed to this admin along with their sign-in link.
               </div>
 
               <div>

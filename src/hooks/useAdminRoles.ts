@@ -183,7 +183,6 @@ export interface CreateStaffPayload {
   firstName: string
   lastName: string
   email: string
-  password?: string
   roleId: number
 }
 
