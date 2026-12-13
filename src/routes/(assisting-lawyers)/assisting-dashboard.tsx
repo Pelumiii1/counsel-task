@@ -16,6 +16,7 @@ import LogoWhite from '#/assets/logo-white.png'
 import { useAssistingProfile } from '#/hooks/useProfile'
 import { useConversations } from '#/hooks/useMessages'
 import { useNotifications } from '#/hooks/useNotifications'
+import { VerificationGate } from '#/components/engaging-lawyers/VerificationGate'
 
 export const Route = createFileRoute(
   '/(assisting-lawyers)/assisting-dashboard',
@@ -32,7 +33,7 @@ function AssistingDashboardLayout() {
   const queryClient = useQueryClient()
   const { isAuthorized } = useRequireAuth()
   const resetRegistration = useRegistrationStore((state) => state.resetRegistration)
-  const { data: profile } = useAssistingProfile()
+  const { data: profile, isLoading: isProfileLoading, refetch: refetchProfile } = useAssistingProfile()
 
   const [showLogoutModal, setShowLogoutModal] = useState(false)
 
@@ -72,6 +73,22 @@ function AssistingDashboardLayout() {
 
   if (!isAuthorized) {
     return null
+  }
+
+  // Gate unverified lawyers (PENDING_OTP, OTP_VERIFIED, PENDING_REVIEW, REJECTED)
+  const isVerifiedAccount =
+    profile?.role === 'ROLE_ADMIN' ||
+    (profile?.status && profile.status.toUpperCase() === 'VERIFIED')
+
+  if (isProfileLoading || !isVerifiedAccount) {
+    return (
+      <VerificationGate
+        profile={profile}
+        isLoading={isProfileLoading}
+        onRefresh={() => refetchProfile()}
+        onLogout={confirmLogout}
+      />
+    )
   }
 
   const fullName = profile?.fullName?.trim() || 'Funke Akindele'

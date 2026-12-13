@@ -57,7 +57,7 @@ export function Verification() {
 
           {/* Subheading */}
           <p className="text-sm sm:text-base text-white/70 font-secondary font-light max-w-xl">
-            Every lawyer completes professional verification before touching the
+            Every lawyer completes professional verification before entering the
             marketplace.
           </p>
         </div>

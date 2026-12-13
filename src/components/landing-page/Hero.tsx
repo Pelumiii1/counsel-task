@@ -31,14 +31,15 @@ export function Hero() {
           <span className="italic font-normal text-[#CF6A52] tracking-wide mr-2">
             CounselTask
           </span>
-          connects verified colleagues through trusted legal support.
+          connects verified colleagues.
         </h1>
 
         {/* Subtitle */}
         <p className="max-w-3xl text-sm sm:text-base md:text-lg text-[#242424] font-normal leading-relaxed font-secondary mb-8">
           Post a task — holding brief, court appearance, drafting, research —
-          and get matched with a verified Nigerian lawyer. Or find assignments
-          and get paid securely.
+          and get matched with a verified Nigerian lawyer. Help a lawyer with a
+          legal task in your jurisdiction, or find assignments and get paid
+          securely.
         </p>
 
         {/* CTA Button */}

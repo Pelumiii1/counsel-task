@@ -16,6 +16,7 @@ export interface ProfileData {
   accountNumber: string
   accountName: string
   status: string
+  rejectionReason?: string
   bio: string
   practiceAreas: string[]
   courtsCovered?: string[]

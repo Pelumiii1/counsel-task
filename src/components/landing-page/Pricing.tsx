@@ -64,6 +64,11 @@ export function Pricing() {
             </span>
           </div>
         </div>
+
+        {/* Illustrative Disclaimer */}
+        <p className="mt-4 text-xs sm:text-sm text-white/50 font-secondary font-light italic">
+          * For illustrative purposes only. The figures above are a sample breakdown — actual task fees are set per engagement.
+        </p>
       </div>
     </section>
   )
