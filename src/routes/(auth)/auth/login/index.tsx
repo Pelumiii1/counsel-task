@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { requireGuestGuard } from '#/lib/authGuard'
 import { ArrowLeft, ChevronRight, Eye, EyeOff } from 'lucide-react'
@@ -10,7 +10,7 @@ import {
   labelClass,
   requiredMark,
 } from '#/components/engaging-lawyers/constants'
-import { useLogin, useVerifyLoginOtp, useFinalizeLogin } from '#/hooks/useAuth'
+import { useLogin, useVerifyLoginOtp } from '#/hooks/useAuth'
 import { buildSeoHead } from '#/lib/seo'
 
 export const Route = createFileRoute('/(auth)/auth/login/')({
@@ -33,15 +33,28 @@ function RouteComponent() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
 
-  // 4-digit Login OTP state (1234)
+  // 4-digit Login OTP state
   const [showOtpStep, setShowOtpStep] = useState(false)
   const [otp, setOtp] = useState<string[]>(['', '', '', ''])
-  const [pendingAuthResponse, setPendingAuthResponse] = useState<any>(null)
+  const [resendCountdown, setResendCountdown] = useState(0)
   const otpRefs = useRef<(HTMLInputElement | null)[]>([])
 
   const loginMutation = useLogin()
   const verifyLoginOtpMutation = useVerifyLoginOtp()
-  const finalizeLogin = useFinalizeLogin()
+
+  useEffect(() => {
+    if (!showOtpStep || resendCountdown <= 0) return
+    const timer = window.setInterval(() => {
+      setResendCountdown((prev) => (prev <= 1 ? 0 : prev - 1))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [showOtpStep, resendCountdown])
+
+  const formatCountdown = (seconds: number) => {
+    const mins = Math.floor(seconds / 60)
+    const secs = seconds % 60
+    return `${mins}:${secs.toString().padStart(2, '0')}`
+  }
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault()
@@ -58,12 +71,12 @@ function RouteComponent() {
         password,
       },
       {
-        onSuccess: (data) => {
-          setPendingAuthResponse(data)
+        onSuccess: () => {
           setOtp(['', '', '', ''])
           setError('')
           setShowOtpStep(true)
-          toast.info('Please enter your 4-digit verification code to continue.')
+          setResendCountdown(60)
+          toast.info('A 4-digit verification code has been sent to your email.')
           setTimeout(() => {
             otpRefs.current[0]?.focus()
           }, 50)
@@ -119,6 +132,27 @@ function RouteComponent() {
     }
   }
 
+  const handleResendOtp = () => {
+    if (resendCountdown > 0 || loginMutation.isPending) return
+    setError('')
+    loginMutation.mutate(
+      {
+        email: email.trim(),
+        password,
+      },
+      {
+        onSuccess: () => {
+          setOtp(['', '', '', ''])
+          setResendCountdown(60)
+          toast.success('A new 4-digit verification code has been sent to your email.')
+          setTimeout(() => {
+            otpRefs.current[0]?.focus()
+          }, 50)
+        },
+      },
+    )
+  }
+
   const handleVerifyOtpSubmit = (event: React.FormEvent) => {
     event.preventDefault()
     setError('')
@@ -126,17 +160,6 @@ function RouteComponent() {
 
     if (code.length < 4) {
       setError('Please enter the 4-digit verification code.')
-      return
-    }
-
-    if (code !== '1234') {
-      setError('Invalid verification code. Please enter 1234.')
-      return
-    }
-
-    // If backend returned a pre-issued token (before backend restart), finalize immediately after validating 1234
-    if (pendingAuthResponse?.token) {
-      finalizeLogin(pendingAuthResponse)
       return
     }
 
@@ -277,7 +300,7 @@ function RouteComponent() {
                 </h1>
 
                 <p className="mt-4 font-secondary text-[15px] font-normal leading-[1.6] text-[#6b7280]">
-                  Enter the 4-digit verification code for{' '}
+                  Enter the 4-digit verification code sent to{' '}
                   <span className="font-semibold text-[#080a0f]">{email}</span> to access your dashboard.
                 </p>
 
@@ -303,9 +326,30 @@ function RouteComponent() {
                     ))}
                   </div>
 
-                  <p className="mt-2 font-secondary text-[13px] text-[#6b7280] text-center">
-                    Enter your 4-digit one-time password to continue.
-                  </p>
+                  <div className="mt-2 flex flex-col items-center gap-1.5 text-center">
+                    <p className="font-secondary text-[13px] text-[#6b7280]">
+                      Enter your 4-digit one-time password to continue.
+                    </p>
+                    {resendCountdown > 0 ? (
+                      <p className="font-secondary text-xs text-[#6b7280]">
+                        Didn&apos;t receive the code? Resend available in{' '}
+                        <span className="font-semibold text-[#00726D] tabular-nums">
+                          {formatCountdown(resendCountdown)}
+                        </span>
+                      </p>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={loginMutation.isPending}
+                        onClick={handleResendOtp}
+                        className="font-secondary text-xs font-semibold text-[#00726D] hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {loginMutation.isPending
+                          ? 'Resending code...'
+                          : "Didn't receive the code? Resend OTP"}
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {error ? (

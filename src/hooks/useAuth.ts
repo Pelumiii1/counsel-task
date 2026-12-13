@@ -81,7 +81,7 @@ export function useVerifyLoginOtp() {
     onError: (error: any) => {
       const errorMsg =
         error.response?.data?.message ||
-        'Invalid OTP code. Please enter 1234.'
+        'Invalid or expired verification code. Please try again.'
       toast.error(errorMsg)
     },
   })

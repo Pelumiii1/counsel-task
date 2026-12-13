@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 
@@ -20,7 +20,28 @@ export function OtpConfirmationForm({
   onResend,
 }: OtpConfirmationFormProps) {
   const [error, setError] = useState('')
+  const [resendCountdown, setResendCountdown] = useState(60)
   const otpRefs = useRef<(HTMLInputElement | null)[]>([])
+
+  useEffect(() => {
+    if (resendCountdown <= 0) return
+    const timer = window.setInterval(() => {
+      setResendCountdown((prev) => (prev <= 1 ? 0 : prev - 1))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [resendCountdown])
+
+  const formatCountdown = (seconds: number) => {
+    const mins = Math.floor(seconds / 60)
+    const secs = seconds % 60
+    return `${mins}:${secs.toString().padStart(2, '0')}`
+  }
+
+  const handleResendClick = () => {
+    if (resendCountdown > 0 || !onResend) return
+    setResendCountdown(60)
+    onResend()
+  }
 
   const handleOtpChange = (value: string, index: number) => {
     const cleanVal = value.replace(/[^0-9]/g, '').slice(-1)
@@ -161,13 +182,22 @@ export function OtpConfirmationForm({
               </button>
             )}
             {onResend && (
-              <button
-                type="button"
-                onClick={onResend}
-                className="text-xs text-[#00726D] font-medium hover:underline cursor-pointer select-none mt-1"
-              >
-                Didn't receive code? Resend OTP
-              </button>
+              resendCountdown > 0 ? (
+                <p className="text-xs text-[#6b7280] select-none mt-1">
+                  Didn&apos;t receive code? Resend available in{' '}
+                  <span className="font-semibold text-[#00726D] tabular-nums">
+                    {formatCountdown(resendCountdown)}
+                  </span>
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleResendClick}
+                  className="text-xs text-[#00726D] font-semibold hover:underline cursor-pointer select-none mt-1"
+                >
+                  Didn&apos;t receive code? Resend OTP
+                </button>
+              )
             )}
           </div>
         </div>
