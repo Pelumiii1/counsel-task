@@ -224,7 +224,15 @@ function RouteComponent() {
                   </label>
 
                   <label className={labelClass}>
-                    <span>Password {requiredMark}</span>
+                    <div className="flex items-center justify-between w-full">
+                      <span>Password {requiredMark}</span>
+                      <Link
+                        to="/auth/forgot-password"
+                        className="text-xs font-semibold text-[#00726D] hover:underline"
+                      >
+                        Forgot password?
+                      </Link>
+                    </div>
                     <div className="relative w-full">
                       <input
                         type={showPassword ? 'text' : 'password'}

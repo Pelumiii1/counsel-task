@@ -44,6 +44,7 @@ import { Route as assistingLawyersAssistingDashboardApplyTaskIdRouteImport } fro
 import { Route as assistingLawyersAssistingDashboardMessagesTaskIdRouteImport } from './routes/(assisting-lawyers)/assisting-dashboard/messages.$taskId'
 import { Route as assistingLawyersAssistingDashboardRequestSentTaskIdRouteImport } from './routes/(assisting-lawyers)/assisting-dashboard/request-sent.$taskId'
 import { Route as assistingLawyersAssistingDashboardTaskTaskIdRouteImport } from './routes/(assisting-lawyers)/assisting-dashboard/task.$taskId'
+import { Route as authAuthForgotPasswordIndexRouteImport } from './routes/(auth)/auth/forgot-password/index'
 import { Route as authAuthLoginIndexRouteImport } from './routes/(auth)/auth/login/index'
 import { Route as authAuthRegisterIndexRouteImport } from './routes/(auth)/auth/register/index'
 import { Route as engagingLaywersEngagingDashboardFundTaskTaskIdRouteImport } from './routes/(engaging-laywers)/engaging-dashboard/fund-task.$taskId'
@@ -260,6 +261,12 @@ const assistingLawyersAssistingDashboardTaskTaskIdRoute =
     path: '/task/$taskId',
     getParentRoute: () => assistingLawyersAssistingDashboardRoute,
   } as any)
+const authAuthForgotPasswordIndexRoute =
+  authAuthForgotPasswordIndexRouteImport.update({
+    id: '/(auth)/auth/forgot-password/',
+    path: '/auth/forgot-password/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const authAuthLoginIndexRoute = authAuthLoginIndexRouteImport.update({
   id: '/(auth)/auth/login/',
   path: '/auth/login/',
@@ -349,6 +356,7 @@ export interface FileRoutesByFullPath {
   '/engaging-dashboard/your-rating/$taskId': typeof engagingLaywersEngagingDashboardYourRatingTaskIdRoute
   '/admin-dashboard/lawyers/': typeof adminAdminDashboardLawyersIndexRoute
   '/admin-dashboard/tasks/': typeof adminAdminDashboardTasksIndexRoute
+  '/auth/forgot-password/': typeof authAuthForgotPasswordIndexRoute
   '/auth/login/': typeof authAuthLoginIndexRoute
   '/auth/register/': typeof authAuthRegisterIndexRoute
 }
@@ -389,6 +397,7 @@ export interface FileRoutesByTo {
   '/engaging-dashboard/your-rating/$taskId': typeof engagingLaywersEngagingDashboardYourRatingTaskIdRoute
   '/admin-dashboard/lawyers': typeof adminAdminDashboardLawyersIndexRoute
   '/admin-dashboard/tasks': typeof adminAdminDashboardTasksIndexRoute
+  '/auth/forgot-password': typeof authAuthForgotPasswordIndexRoute
   '/auth/login': typeof authAuthLoginIndexRoute
   '/auth/register': typeof authAuthRegisterIndexRoute
 }
@@ -435,6 +444,7 @@ export interface FileRoutesById {
   '/(engaging-laywers)/engaging-dashboard/your-rating/$taskId': typeof engagingLaywersEngagingDashboardYourRatingTaskIdRoute
   '/(admin)/admin-dashboard/lawyers/': typeof adminAdminDashboardLawyersIndexRoute
   '/(admin)/admin-dashboard/tasks/': typeof adminAdminDashboardTasksIndexRoute
+  '/(auth)/auth/forgot-password/': typeof authAuthForgotPasswordIndexRoute
   '/(auth)/auth/login/': typeof authAuthLoginIndexRoute
   '/(auth)/auth/register/': typeof authAuthRegisterIndexRoute
 }
@@ -482,6 +492,7 @@ export interface FileRouteTypes {
     | '/engaging-dashboard/your-rating/$taskId'
     | '/admin-dashboard/lawyers/'
     | '/admin-dashboard/tasks/'
+    | '/auth/forgot-password/'
     | '/auth/login/'
     | '/auth/register/'
   fileRoutesByTo: FileRoutesByTo
@@ -522,6 +533,7 @@ export interface FileRouteTypes {
     | '/engaging-dashboard/your-rating/$taskId'
     | '/admin-dashboard/lawyers'
     | '/admin-dashboard/tasks'
+    | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
   id:
@@ -567,6 +579,7 @@ export interface FileRouteTypes {
     | '/(engaging-laywers)/engaging-dashboard/your-rating/$taskId'
     | '/(admin)/admin-dashboard/lawyers/'
     | '/(admin)/admin-dashboard/tasks/'
+    | '/(auth)/auth/forgot-password/'
     | '/(auth)/auth/login/'
     | '/(auth)/auth/register/'
   fileRoutesById: FileRoutesById
@@ -579,6 +592,7 @@ export interface RootRouteChildren {
   landingpagePrivacyPolicyRoute: typeof landingpagePrivacyPolicyRoute
   landingpageTermsOfUseRoute: typeof landingpageTermsOfUseRoute
   landingpageIndexRoute: typeof landingpageIndexRoute
+  authAuthForgotPasswordIndexRoute: typeof authAuthForgotPasswordIndexRoute
   authAuthLoginIndexRoute: typeof authAuthLoginIndexRoute
   authAuthRegisterIndexRoute: typeof authAuthRegisterIndexRoute
 }
@@ -830,6 +844,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof assistingLawyersAssistingDashboardTaskTaskIdRouteImport
       parentRoute: typeof assistingLawyersAssistingDashboardRoute
     }
+    '/(auth)/auth/forgot-password/': {
+      id: '/(auth)/auth/forgot-password/'
+      path: '/auth/forgot-password'
+      fullPath: '/auth/forgot-password/'
+      preLoaderRoute: typeof authAuthForgotPasswordIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/(auth)/auth/login/': {
       id: '/(auth)/auth/login/'
       path: '/auth/login'
@@ -1072,6 +1093,7 @@ const rootRouteChildren: RootRouteChildren = {
   landingpagePrivacyPolicyRoute: landingpagePrivacyPolicyRoute,
   landingpageTermsOfUseRoute: landingpageTermsOfUseRoute,
   landingpageIndexRoute: landingpageIndexRoute,
+  authAuthForgotPasswordIndexRoute: authAuthForgotPasswordIndexRoute,
   authAuthLoginIndexRoute: authAuthLoginIndexRoute,
   authAuthRegisterIndexRoute: authAuthRegisterIndexRoute,
 }

@@ -86,3 +86,37 @@ export function useVerifyLoginOtp() {
     },
   })
 }
+
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: async (payload: { email: string }) => {
+      const response = await apiClient.post('/auth/forgot-password', payload)
+      return response.data
+    },
+    onError: (error: any) => {
+      const errorMsg =
+        error.response?.data?.message ||
+        'Unable to send password reset code. Please try again.'
+      toast.error(errorMsg)
+    },
+  })
+}
+
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: async (payload: {
+      email: string
+      otp: string
+      newPassword: string
+    }) => {
+      const response = await apiClient.post('/auth/reset-password', payload)
+      return response.data
+    },
+    onError: (error: any) => {
+      const errorMsg =
+        error.response?.data?.message ||
+        'Invalid or expired reset code. Please try again.'
+      toast.error(errorMsg)
+    },
+  })
+}
