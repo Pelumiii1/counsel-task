@@ -6,7 +6,9 @@ import {
   Plus,
   FileText,
   Trash2,
+  ShieldCheck,
 } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { RichTextEditor } from '#/components/ui/RichTextEditor'
 import {
   Select,
@@ -90,6 +92,8 @@ function PostJobPage() {
   const isRealEstateArea =
     activePracticeArea.toLowerCase() === 'real estate' ||
     activePracticeArea.toLowerCase() === 'property law'
+  const isNonLitigationArea =
+    Boolean(activePracticeArea) && activePracticeArea.toLowerCase() !== 'litigation'
 
   const loadDraftIntoForm = (draft: TaskDraft) => {
     setActiveDraftId(draft.id)
@@ -507,13 +511,21 @@ function PostJobPage() {
               )}
             </div>
 
-            {/* Court & Location (2-step selection: Court Type -> State / Judicial Division) */}
+            {/* Court / Task Location (2-step selection: Category -> Location / Division) */}
             <div className="flex flex-col gap-2">
               <span className="font-secondary text-sm font-semibold text-[#080a0f]">
-                Court &amp; Location {requiredMark}
+                {isNonLitigationArea
+                  ? 'Task Location (Remote, Registry, or Court)'
+                  : 'Court & Location'}{' '}
+                {requiredMark}
               </span>
+              {isNonLitigationArea && (
+                <p className="text-[11px] text-gray-500 -mt-1">
+                  For non-litigation briefs, you can choose <strong>Remote / Online</strong>, a registry/agency (CAC, Land Registry, AGIS), or enter any custom location.
+                </p>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {/* Step 1: Court Type */}
+                {/* Step 1: Location / Court Type */}
                 <Select
                   key={`court-type-${activeDraftId || 'new'}`}
                   value={isCustomCourt ? '__CUSTOM__' : courtType}
@@ -532,11 +544,17 @@ function PostJobPage() {
                   }}
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="1. Select Court Type" />
+                    <SelectValue
+                      placeholder={
+                        isNonLitigationArea
+                          ? '1. Select Location / Court Type'
+                          : '1. Select Court Type'
+                      }
+                    />
                   </SelectTrigger>
                   <SelectContent className="max-h-72">
                     <SelectGroup>
-                      <SelectLabel>Court Type</SelectLabel>
+                      <SelectLabel>Location / Court Type</SelectLabel>
                       {COURT_CATEGORIES.map((group) => (
                         <SelectItem key={group.category} value={group.category}>
                           {group.category}
@@ -545,12 +563,12 @@ function PostJobPage() {
                     </SelectGroup>
                     <SelectSeparator />
                     <SelectItem value="__CUSTOM__" className="text-[#00726D] font-medium">
-                      + Other / Custom Court...
+                      + Other / Custom Location...
                     </SelectItem>
                   </SelectContent>
                 </Select>
 
-                {/* Step 2: Location / Judicial Division */}
+                {/* Step 2: Specific Location / Judicial Division */}
                 <Select
                   key={`court-location-${activeDraftId || 'new'}-${courtType}`}
                   disabled={isCustomCourt}
@@ -572,9 +590,11 @@ function PostJobPage() {
                   <SelectTrigger className="w-full">
                     <SelectValue
                       placeholder={
-                        courtType
-                          ? '2. Select State / Division'
-                          : '2. Select Location / Division'
+                        courtType === 'Remote & Non-Court Locations'
+                          ? '2. Select Remote / Registry'
+                          : courtType
+                            ? '2. Select State / Division'
+                            : '2. Select Specific Location'
                       }
                     />
                   </SelectTrigger>
@@ -585,17 +605,17 @@ function PostJobPage() {
                         value={courtSearch}
                         onChange={(e) => setCourtSearch(e.target.value)}
                         onKeyDown={(e) => e.stopPropagation()}
-                        placeholder="Search state or division..."
+                        placeholder="Search court, registry, or state..."
                         className="h-8 w-full rounded-md border border-gray-200 px-2.5 text-xs font-secondary text-[#242424] placeholder:text-gray-400 focus:border-[#00726D] focus:ring-1 focus:ring-[#00726D]/20 focus:outline-none"
                       />
                     </div>
                     <SelectItem value="__CUSTOM__" className="text-[#00726D] font-medium my-1">
-                      + Other (Add custom court)...
+                      + Other (Add custom location)...
                     </SelectItem>
                     <SelectSeparator />
                     {courtsForSelectedType.length === 0 ? (
                       <div className="px-3 py-4 text-center text-xs text-gray-500">
-                        No matching locations found. Try another search or add a custom court.
+                        No matching locations found. Try another search or add a custom location.
                       </div>
                     ) : (
                       courtsForSelectedType.map((court) => (
@@ -611,28 +631,52 @@ function PostJobPage() {
               {/* Quick Select Pills */}
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                 <span className="text-[11px] text-gray-400 mr-0.5">Quick pick:</span>
-                {[
-                  {
-                    name: 'Ikeja High Court',
-                    value: 'High Court of Lagos State, Ikeja Division',
-                  },
-                  {
-                    name: 'FCT Maitama',
-                    value: 'High Court of the FCT, Maitama Judicial Division',
-                  },
-                  {
-                    name: 'FHC Lagos',
-                    value: 'Federal High Court, Lagos Division',
-                  },
-                  {
-                    name: 'NICN Lagos',
-                    value: 'National Industrial Court, Lagos Division',
-                  },
-                  {
-                    name: 'CA Lagos',
-                    value: 'Court of Appeal, Lagos Division',
-                  },
-                ].map((item) => {
+                {(isNonLitigationArea
+                  ? [
+                      {
+                        name: 'Remote / Online',
+                        value: 'Remote / Online (No Physical Attendance Required)',
+                      },
+                      {
+                        name: 'Lagos Land Registry',
+                        value: 'Lagos State Land Registry (Alausa)',
+                      },
+                      {
+                        name: 'CAC Abuja',
+                        value: 'Corporate Affairs Commission (CAC) — Abuja',
+                      },
+                      {
+                        name: 'AGIS Abuja',
+                        value: 'Abuja Geographic Information Systems (AGIS)',
+                      },
+                      {
+                        name: 'Ikeja High Court',
+                        value: 'High Court of Lagos State, Ikeja Division',
+                      },
+                    ]
+                  : [
+                      {
+                        name: 'Ikeja High Court',
+                        value: 'High Court of Lagos State, Ikeja Division',
+                      },
+                      {
+                        name: 'FCT Maitama',
+                        value: 'High Court of the FCT, Maitama Judicial Division',
+                      },
+                      {
+                        name: 'FHC Lagos',
+                        value: 'Federal High Court, Lagos Division',
+                      },
+                      {
+                        name: 'NICN Lagos',
+                        value: 'National Industrial Court, Lagos Division',
+                      },
+                      {
+                        name: 'Remote / Online',
+                        value: 'Remote / Online (No Physical Attendance Required)',
+                      },
+                    ]
+                ).map((item) => {
                   const isSelected = !isCustomCourt && courtLocation === item.value
                   return (
                     <button
@@ -815,6 +859,27 @@ function PostJobPage() {
                   Details shared only after selection
                 </span>
               </div>
+            </div>
+          </div>
+
+          {/* Accountability & Professional Safeguards Notice */}
+          <div className="rounded-xl border border-[#96D2CD]/70 bg-[#E8F5F3]/50 p-4 flex items-start gap-3">
+            <ShieldCheck className="w-5 h-5 text-[#00726D] shrink-0 mt-0.5" />
+            <div className="flex flex-col gap-1 text-xs text-gray-700 leading-relaxed">
+              <span className="font-semibold text-[#00726D]">
+                Verified Counsel &amp; Professional Accountability
+              </span>
+              <p>
+                Every lawyer on CounselTask is identity- and enrolment-verified before accessing tasks. Escrow funds are only released upon your approval, and all communications, deliverables, and disputes are logged for accountability under our{' '}
+                <Link to="/terms-of-use" className="text-[#00726D] font-medium underline hover:no-underline">
+                  Terms of Use
+                </Link>{' '}
+                and{' '}
+                <Link to="/complaints-policy" className="text-[#00726D] font-medium underline hover:no-underline">
+                  Complaints Policy
+                </Link>
+                .
+              </p>
             </div>
           </div>
 
