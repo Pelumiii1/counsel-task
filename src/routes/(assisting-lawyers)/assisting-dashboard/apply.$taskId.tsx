@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowLeft,
@@ -81,14 +81,27 @@ function SubmitProposalPage() {
     availabilityLabel: `Available ${serverTask?.deadline || 'Tomorrow, 9:00am'}`,
   }
 
-  const [quotedFee, setQuotedFee] = useState(
-    formattedFee ? formattedFee.replace('₦', '') : '35,000',
-  )
+  const defaultNumericFee = formattedFee ? formattedFee.replace('₦', '').trim() : ''
+  const [quotedFee, setQuotedFee] = useState(defaultNumericFee)
+  const [isCounteroffer, setIsCounteroffer] = useState(false)
+  const hasEditedFeeRef = useRef(false)
   const [isAvailableSelected, setIsAvailableSelected] = useState(true)
-  const [experienceText, setExperienceText] = useState(
-    "I'm based five minutes from Ikeja High Court and available all morning tomorrow. I've handled 14 land dispute matters this year.",
-  )
+  const [experienceText, setExperienceText] = useState('')
   const [isSubmittedModalOpen, setIsSubmittedModalOpen] = useState(false)
+
+  useEffect(() => {
+    if (serverTask?.budget && !hasEditedFeeRef.current) {
+      const cleaned = formatCurrency(serverTask.budget).replace('₦', '').trim()
+      setQuotedFee(cleaned)
+    }
+  }, [serverTask?.budget])
+
+  const normalizedProposed = defaultNumericFee.replace(/[^0-9.]/g, '')
+  const normalizedQuoted = quotedFee.replace(/[^0-9.]/g, '')
+  const isFeeDifferent =
+    Boolean(normalizedProposed) &&
+    Boolean(normalizedQuoted) &&
+    normalizedProposed !== normalizedQuoted
 
   const isProfileComplete = Boolean(
     profile?.isProfileComplete ||
@@ -193,15 +206,47 @@ function SubmitProposalPage() {
 
         {/* Form Container */}
         <form onSubmit={handleSubmit} className="flex flex-col gap-6 max-w-4xl">
-          {/* Section 1: Quoted Fee */}
+          {/* Section 1: Quoted Fee / Counteroffer */}
           <div className="bg-white border border-gray-150 rounded-2xl p-6 sm:p-8 shadow-[0_2px_15px_rgba(0,0,0,0.015)] flex flex-col gap-4">
             <div className="flex flex-col gap-1">
               <label className="text-xs sm:text-sm font-bold text-gray-900">
-                Quoted Fee <span className="text-red-500">*</span>
+                Quoted Fee / Counteroffer <span className="text-red-500">*</span>
               </label>
               <p className="text-xs text-gray-500">
-                You can accept the proposed fee or quote what works for you.
+                Accept the engaging lawyer&apos;s proposed fee ({task.proposedFee}) or submit a counteroffer that works for you.
               </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsCounteroffer(false)
+                  hasEditedFeeRef.current = true
+                  setQuotedFee(defaultNumericFee)
+                }}
+                className={`h-9 px-4 rounded-full text-xs font-medium transition cursor-pointer select-none ${
+                  !isCounteroffer && !isFeeDifferent
+                    ? 'bg-[#041626] text-white shadow-xs'
+                    : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                Accept Proposed Fee ({task.proposedFee})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsCounteroffer(true)
+                  hasEditedFeeRef.current = true
+                }}
+                className={`h-9 px-4 rounded-full text-xs font-medium transition cursor-pointer select-none ${
+                  isCounteroffer || isFeeDifferent
+                    ? 'bg-[#00726D] text-white shadow-xs'
+                    : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                Make a Counteroffer
+              </button>
             </div>
 
             <div className="relative w-full max-w-md">
@@ -209,14 +254,27 @@ function SubmitProposalPage() {
                 type="text"
                 required
                 value={quotedFee}
-                onChange={(e) => setQuotedFee(e.target.value)}
-                placeholder="35,000"
+                onChange={(e) => {
+                  hasEditedFeeRef.current = true
+                  setIsCounteroffer(true)
+                  setQuotedFee(e.target.value)
+                }}
+                placeholder="Enter your quoted fee or counteroffer"
                 className="w-full h-11 pl-8 pr-4 rounded-xl border border-gray-200 bg-white text-sm font-normal text-gray-900 focus:border-[#00726D] focus:ring-2 focus:ring-[#00726D]/10 focus:outline-none transition shadow-2xs font-primary"
               />
               <span className="absolute left-3.5 top-3 text-gray-500 font-normal text-sm font-primary">
                 ₦
               </span>
             </div>
+
+            {isFeeDifferent && (
+              <div className="inline-flex items-center gap-2 rounded-lg bg-[#E8F5F3] border border-[#96D2CD] px-3 py-2 text-xs text-[#00726D] w-fit">
+                <span className="font-semibold">Counteroffer:</span>
+                <span>
+                  {formatCurrency(quotedFee)} (vs. proposed {task.proposedFee})
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Section 2: Confirm Availability */}

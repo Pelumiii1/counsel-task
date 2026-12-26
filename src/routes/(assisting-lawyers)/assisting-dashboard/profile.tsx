@@ -14,6 +14,7 @@ import { RichTextEditor } from '#/components/ui/RichTextEditor'
 import { useBanks, useResolveAccount } from '#/hooks/useBanks'
 import { useAssistingProfile, useUpdateAssistingProfile } from '#/hooks/useProfile'
 import { BankSelectCombobox } from '#/components/BankSelectCombobox'
+import { CourtMultiSelect } from '#/components/CourtMultiSelect'
 import { DEFAULT_PRACTICE_AREAS } from '#/lib/constants'
 
 function formatToDateInput(dateStr?: string) {
@@ -129,6 +130,12 @@ function AssistingProfilePage() {
           setCustomPracticeAreas((prev) => Array.from(new Set([...prev, ...custom])))
         }
       }
+      if (profile.courtsCovered && Array.isArray(profile.courtsCovered)) {
+        setCourtsCovered(profile.courtsCovered)
+      }
+      if (profile.weeklyAvailability && Array.isArray(profile.weeklyAvailability)) {
+        setWeeklyAvailability(profile.weeklyAvailability)
+      }
     }
   }, [profile])
 
@@ -192,12 +199,6 @@ function AssistingProfilePage() {
     )
   }
 
-  const toggleCourt = (court: string) => {
-    setCourtsCovered((prev) =>
-      prev.includes(court) ? prev.filter((c) => c !== court) : [...prev, court],
-    )
-  }
-
   const toggleDay = (day: string) => {
     setWeeklyAvailability((prev) =>
       prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day],
@@ -219,6 +220,8 @@ function AssistingProfilePage() {
         callToBarDate,
         yearsOfPractice,
         practiceAreas,
+        courtsCovered,
+        weeklyAvailability,
         bankName,
         accountNumber,
         accountName,
@@ -264,13 +267,6 @@ function AssistingProfilePage() {
     setCustomPracticeAreas((prev) => prev.filter((a) => a !== area))
     setPracticeAreas((prev) => prev.filter((a) => a !== area))
   }
-
-  const courtOptions = [
-    'Ikeja High Court',
-    'Lagos High Court',
-    'Yaba Magistrate Court',
-    'Federal High Court, Lagos',
-  ]
 
   const daysOfWeek = [
     'Monday',
@@ -510,26 +506,12 @@ function AssistingProfilePage() {
             {/* Courts Covered */}
             <div className="flex flex-col gap-3">
               <label className="text-xs sm:text-sm font-semibold text-gray-900">
-                Courts / Locations Covered
+                Courts / Locations Covered (Nationwide)
               </label>
-              <div className="flex flex-wrap gap-2.5">
-                {courtOptions.map((court) => {
-                  const isSelected = courtsCovered.includes(court)
-                  return (
-                    <button
-                      key={court}
-                      type="button"
-                      onClick={() => toggleCourt(court)}
-                      className={`h-9.5 px-4.5 rounded-full text-xs font-medium transition cursor-pointer flex items-center justify-center select-none ${isSelected
-                        ? 'bg-[#041626] text-white shadow-xs'
-                        : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50/60'
-                        }`}
-                    >
-                      {court}
-                    </button>
-                  )
-                })}
-              </div>
+              <CourtMultiSelect
+                selectedCourts={courtsCovered}
+                onChange={setCourtsCovered}
+              />
             </div>
 
             {/* Weekly Availability */}

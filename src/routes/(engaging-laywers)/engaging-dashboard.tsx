@@ -9,7 +9,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import { requireAuthGuard, storeSessionToken, useRequireAuth } from '#/lib/authGuard'
 import { useRegistrationStore } from '#/store/useRegistrationStore'
-import { Bell, ChevronsUpDown, LogOut } from 'lucide-react'
+import { Bell, ChevronsUpDown, LogOut, Menu, X } from 'lucide-react'
 import { toast } from 'sonner'
 import LogoWhite from '#/assets/logo-white.png'
 import { useEngagingProfile } from '#/hooks/useProfile'
@@ -33,6 +33,11 @@ function DashboardLayout() {
   const { data: profile, isLoading: isProfileLoading, refetch: refetchProfile } = useEngagingProfile()
 
   const [showLogoutModal, setShowLogoutModal] = useState(false)
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false)
+  }, [location.pathname])
 
   const handleLogout = () => {
     setShowLogoutModal(true)
@@ -115,8 +120,20 @@ function DashboardLayout() {
 
   return (
     <div className="min-h-screen bg-[#f9fafb] flex font-secondary overflow-hidden">
-      {/* Constant Left Sidebar */}
-      <aside className="w-65 h-screen bg-[#031625] text-white flex flex-col justify-between shrink-0 select-none border-r border-[#0d2235]">
+      {/* Mobile Sidebar Backdrop */}
+      {isMobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* Left Sidebar (slide-over drawer on mobile, fixed sidebar on desktop) */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-65 h-screen bg-[#031625] text-white flex flex-col justify-between shrink-0 select-none border-r border-[#0d2235] transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 ${
+          isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
         {/* Top Section */}
         <div className="flex flex-col">
           {/* Organization Switcher Header */}
@@ -131,7 +148,15 @@ function DashboardLayout() {
                 Counsel Task
               </span>
             </div>
-            <ChevronsUpDown className="w-4 h-4 text-gray-400" />
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="lg:hidden p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
+              aria-label="Close navigation menu"
+            >
+              <X className="w-4.5 h-4.5" />
+            </button>
+            <ChevronsUpDown className="hidden lg:block w-4 h-4 text-gray-400" />
           </div>
 
           {/* Nav List */}
@@ -207,14 +232,24 @@ function DashboardLayout() {
       </aside>
 
       {/* Right Side: Navbar + Viewport Scroll Area */}
-      <div className="flex-1 h-screen flex flex-col overflow-hidden">
+      <div className="flex-1 min-w-0 h-screen flex flex-col overflow-hidden">
         {/* Constant Top Header Navbar */}
-        <header className="h-17.5 w-full border-b border-gray-100 bg-white px-6 sm:px-12 flex items-center justify-end shrink-0 select-none">
+        <header className="h-17.5 w-full border-b border-gray-100 bg-white px-4 sm:px-8 lg:px-12 flex items-center justify-between lg:justify-end shrink-0 select-none">
+          {/* Mobile Menu Toggle Button */}
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(true)}
+            className="lg:hidden p-2 -ml-1 rounded-lg text-gray-700 hover:bg-gray-100 transition cursor-pointer"
+            aria-label="Open navigation menu"
+          >
+            <Menu className="w-5.5 h-5.5" />
+          </button>
+
           {/* Right Side: Switcher Pill Button, Notification & Avatar */}
-          <div className="flex items-center gap-5 sm:gap-6">
+          <div className="flex items-center gap-3 sm:gap-5 lg:gap-6">
             <Link
               to="/assisting-dashboard"
-              className="h-9.5 px-4 sm:px-5 rounded-full border border-[#96D2CD] bg-[#E8F5F3] hover:bg-[#D8EFEA] hover:border-[#00726D]/50 text-[#00726D] text-[13px] sm:text-[13.5px] font-medium transition-all duration-200 cursor-pointer flex items-center justify-center whitespace-nowrap shadow-2xs no-underline"
+              className="h-9 sm:h-9.5 px-3 sm:px-5 rounded-full border border-[#96D2CD] bg-[#E8F5F3] hover:bg-[#D8EFEA] hover:border-[#00726D]/50 text-[#00726D] text-xs sm:text-[13.5px] font-medium transition-all duration-200 cursor-pointer flex items-center justify-center whitespace-nowrap shadow-2xs no-underline"
             >
               Switch to Assisting Lawyer
             </Link>
