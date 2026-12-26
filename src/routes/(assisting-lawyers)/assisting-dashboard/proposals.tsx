@@ -2,7 +2,7 @@ import { RichTextContent } from '#/components/ui/RichTextContent'
 import { useAssistingProfile } from '#/hooks/useProfile'
 import { useMyProposals, useWithdrawProposal } from '#/hooks/useProposals'
 import { formatCurrency } from '#/lib/formatters'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   Search,
   SlidersHorizontal,
@@ -298,6 +298,15 @@ function MyProposalsPage() {
             </div>
 
             <div className="pt-2 flex items-center justify-end gap-3">
+              {selectedProposalForModal.status === 'Withdrawn' && (
+                <Link
+                  to="/assisting-dashboard/apply/$taskId"
+                  params={{ taskId: selectedProposalForModal.taskId }}
+                  className="h-10 px-4 rounded-xl border border-[#00726D]/30 text-[#00726D] bg-[#E8F5F3] hover:bg-[#D8EFEA] text-xs sm:text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center no-underline"
+                >
+                  Re-apply to Task
+                </Link>
+              )}
               {selectedProposalForModal.status === 'Awaiting response' && (
                 <button
                   type="button"

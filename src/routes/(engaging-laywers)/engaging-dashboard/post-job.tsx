@@ -56,19 +56,24 @@ function PostJobPage() {
   const [practiceArea, setPracticeArea] = useState('Litigation')
   const [customPracticeArea, setCustomPracticeArea] = useState('')
   const [isCustomArea, setIsCustomArea] = useState(false)
+  const [courtType, setCourtType] = useState('')
   const [courtLocation, setCourtLocation] = useState('')
   const [customCourtLocation, setCustomCourtLocation] = useState('')
   const [isCustomCourt, setIsCustomCourt] = useState(false)
   const [courtSearch, setCourtSearch] = useState('')
 
-  const filteredCourtCategories = useMemo(() => {
-    if (!courtSearch.trim()) return COURT_CATEGORIES
+  const courtsForSelectedType = useMemo(() => {
+    const group = COURT_CATEGORIES.find((g) => g.category === courtType)
+    const list = group ? group.courts : DEFAULT_COURTS
+    if (!courtSearch.trim()) return list
     const query = courtSearch.toLowerCase()
-    return COURT_CATEGORIES.map((group) => ({
-      category: group.category,
-      courts: group.courts.filter((c) => c.toLowerCase().includes(query)),
-    })).filter((group) => group.courts.length > 0)
-  }, [courtSearch])
+    return list.filter((c) => c.toLowerCase().includes(query))
+  }, [courtType, courtSearch])
+
+  const findCourtCategory = (court: string) => {
+    const match = COURT_CATEGORIES.find((g) => g.courts.includes(court))
+    return match ? match.category : ''
+  }
 
   const [deadline, setDeadline] = useState('')
   const [proposedFee, setProposedFee] = useState('')
@@ -93,6 +98,7 @@ function PostJobPage() {
     setCustomPracticeArea(draft.customPracticeArea || '')
     setIsCustomCourt(Boolean(draft.isCustomCourt))
     setCourtLocation(draft.courtLocation || '')
+    setCourtType(draft.courtLocation ? findCourtCategory(draft.courtLocation) : '')
     setCustomCourtLocation(draft.customCourtLocation || '')
     setDeadline(draft.deadline || '')
     setProposedFee(draft.proposedFee || '')
@@ -179,21 +185,17 @@ function PostJobPage() {
       ? customCourtLocation.trim()
       : courtLocation.trim()
 
-    if (
-      !title ||
-      !description ||
-      !finalPracticeArea ||
-      !finalCourtLocation ||
-      !deadline ||
-      !proposedFee
-    ) {
-      if (isCustomArea && !customPracticeArea.trim()) {
-        setError('Please specify your custom practice area.')
-      } else if (isCustomCourt && !customCourtLocation.trim()) {
-        setError('Please specify your custom court location.')
-      } else {
-        setError('Please complete all required fields.')
-      }
+    const plainDescription = description.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim()
+    const missingFields: string[] = []
+    if (!title.trim()) missingFields.push('Task Title')
+    if (!plainDescription) missingFields.push('Service Description')
+    if (!finalPracticeArea) missingFields.push(isCustomArea ? 'Custom Practice Area' : 'Practice Area')
+    if (!finalCourtLocation) missingFields.push(isCustomCourt ? 'Custom Court Location' : 'Court & Location')
+    if (!deadline) missingFields.push('Deadline')
+    if (!proposedFee.trim()) missingFields.push('Proposed Fee')
+
+    if (missingFields.length > 0) {
+      setError(`Please complete the following required fields: ${missingFields.join(', ')}.`)
       return
     }
 
@@ -495,61 +497,106 @@ function PostJobPage() {
               )}
             </div>
 
-            {/* Court Location */}
+            {/* Court & Location (2-step selection: Court Type -> State / Judicial Division) */}
             <div className="flex flex-col gap-2">
               <span className="font-secondary text-sm font-semibold text-[#080a0f]">
-                Court Location {requiredMark}
+                Court &amp; Location {requiredMark}
               </span>
-              <Select
-                key={`court-location-${activeDraftId || 'new'}`}
-                value={isCustomCourt ? '__CUSTOM__' : courtLocation}
-                onValueChange={(val) => {
-                  if (!val) return
-                  if (val === '__CUSTOM__') {
-                    setIsCustomCourt(true)
-                  } else {
-                    setIsCustomCourt(false)
-                    setCourtLocation(val)
-                  }
-                }}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="-- Select Court Location --" />
-                </SelectTrigger>
-                <SelectContent className="max-h-80 w-[var(--radix-select-trigger-width)]">
-                  <div className="p-2 border-b border-gray-100 sticky top-0 bg-white z-20">
-                    <input
-                      type="text"
-                      value={courtSearch}
-                      onChange={(e) => setCourtSearch(e.target.value)}
-                      onKeyDown={(e) => e.stopPropagation()}
-                      placeholder="Search court or division..."
-                      className="h-8 w-full rounded-md border border-gray-200 px-2.5 text-xs font-secondary text-[#242424] placeholder:text-gray-400 focus:border-[#00726D] focus:ring-1 focus:ring-[#00726D]/20 focus:outline-none"
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {/* Step 1: Court Type */}
+                <Select
+                  key={`court-type-${activeDraftId || 'new'}`}
+                  value={isCustomCourt ? '__CUSTOM__' : courtType}
+                  onValueChange={(val) => {
+                    if (!val) return
+                    if (val === '__CUSTOM__') {
+                      setIsCustomCourt(true)
+                      setCourtType('')
+                      setCourtLocation('')
+                    } else {
+                      setIsCustomCourt(false)
+                      setCourtType(val)
+                      setCourtLocation('')
+                      setCourtSearch('')
+                    }
+                  }}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="1. Select Court Type" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-72">
+                    <SelectGroup>
+                      <SelectLabel>Court Type</SelectLabel>
+                      {COURT_CATEGORIES.map((group) => (
+                        <SelectItem key={group.category} value={group.category}>
+                          {group.category}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                    <SelectSeparator />
+                    <SelectItem value="__CUSTOM__" className="text-[#00726D] font-medium">
+                      + Other / Custom Court...
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+
+                {/* Step 2: Location / Judicial Division */}
+                <Select
+                  key={`court-location-${activeDraftId || 'new'}-${courtType}`}
+                  disabled={isCustomCourt}
+                  value={isCustomCourt ? '' : courtLocation}
+                  onValueChange={(val) => {
+                    if (!val) return
+                    if (val === '__CUSTOM__') {
+                      setIsCustomCourt(true)
+                    } else {
+                      setIsCustomCourt(false)
+                      setCourtLocation(val)
+                      if (!courtType) {
+                        const detected = findCourtCategory(val)
+                        if (detected) setCourtType(detected)
+                      }
+                    }
+                  }}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue
+                      placeholder={
+                        courtType
+                          ? '2. Select State / Division'
+                          : '2. Select Location / Division'
+                      }
                     />
-                  </div>
-                  <SelectItem value="__CUSTOM__" className="text-[#00726D] font-medium my-1">
-                    + Other (Can't find your court? Add custom)...
-                  </SelectItem>
-                  <SelectSeparator />
-                  {filteredCourtCategories.length === 0 ? (
-                    <div className="px-3 py-4 text-center text-xs text-gray-500">
-                      No matching courts found. You can add a custom court below.
+                  </SelectTrigger>
+                  <SelectContent className="max-h-80 w-[var(--radix-select-trigger-width)]">
+                    <div className="p-2 border-b border-gray-100 sticky top-0 bg-white z-20">
+                      <input
+                        type="text"
+                        value={courtSearch}
+                        onChange={(e) => setCourtSearch(e.target.value)}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        placeholder="Search state or division..."
+                        className="h-8 w-full rounded-md border border-gray-200 px-2.5 text-xs font-secondary text-[#242424] placeholder:text-gray-400 focus:border-[#00726D] focus:ring-1 focus:ring-[#00726D]/20 focus:outline-none"
+                      />
                     </div>
-                  ) : (
-                    filteredCourtCategories.map((group, idx) => (
-                      <SelectGroup key={group.category}>
-                        <SelectLabel>{group.category}</SelectLabel>
-                        {group.courts.map((court) => (
-                          <SelectItem key={court} value={court}>
-                            {court}
-                          </SelectItem>
-                        ))}
-                        {idx < filteredCourtCategories.length - 1 && <SelectSeparator />}
-                      </SelectGroup>
-                    ))
-                  )}
-                </SelectContent>
-              </Select>
+                    <SelectItem value="__CUSTOM__" className="text-[#00726D] font-medium my-1">
+                      + Other (Add custom court)...
+                    </SelectItem>
+                    <SelectSeparator />
+                    {courtsForSelectedType.length === 0 ? (
+                      <div className="px-3 py-4 text-center text-xs text-gray-500">
+                        No matching locations found. Try another search or add a custom court.
+                      </div>
+                    ) : (
+                      courtsForSelectedType.map((court) => (
+                        <SelectItem key={court} value={court}>
+                          {court}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
 
               {/* Quick Select Pills */}
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -584,6 +631,7 @@ function PostJobPage() {
                       title={item.value}
                       onClick={() => {
                         setIsCustomCourt(false)
+                        setCourtType(findCourtCategory(item.value))
                         setCourtLocation(item.value)
                       }}
                       className={`h-6 px-2 rounded text-[11px] font-medium transition cursor-pointer select-none ${
@@ -689,11 +737,10 @@ function PostJobPage() {
                 <span className="text-xs font-semibold text-gray-600">
                   {uploadedFile
                     ? uploadedFile.name
-                    : 'Upload Required Documents'}
+                    : 'Upload Supporting Documents (Optional)'}
                 </span>
                 <span className="mt-1 text-[11px] text-gray-400 font-normal">
-                  Required Upload documents include PDF, Word Documents and
-                  Images
+                  Accepted formats: PDF, Word Documents, and Images
                 </span>
                 <input
                   type="file"
@@ -702,6 +749,9 @@ function PostJobPage() {
                 />
               </label>
             </div>
+            <p className="text-[11px] text-gray-500 leading-relaxed">
+              <strong className="text-gray-700">Data Protection Notice:</strong> All uploaded files and task instructions are processed in accordance with the Nigeria Data Protection Act (NDPA) and protected by encrypted private storage. Redact sensitive client personal data where not required for brief evaluation.
+            </p>
           </div>
 
           {/* Confidentiality Level selector cards */}

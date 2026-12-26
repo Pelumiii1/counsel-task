@@ -25,6 +25,7 @@ import { useAssistingProfile, useUpdateAssistingProfile } from '#/hooks/useProfi
 import { useRegistrationStore } from '#/store/useRegistrationStore'
 import { formatCurrency } from '#/lib/formatters'
 import { DEFAULT_PRACTICE_AREAS } from '#/lib/constants'
+import { CourtMultiSelect } from '#/components/CourtMultiSelect'
 import { toast } from 'sonner'
 
 export const Route = createFileRoute(
@@ -107,7 +108,9 @@ function AssistingDashboardIndex() {
     .substring(0, 2)
     .toUpperCase() || 'CT'
 
-  const appliedTaskIds = (myProposals || []).map((p) => String(p.taskId))
+  const appliedTaskIds = (myProposals || [])
+    .filter((p) => p.status?.toLowerCase() !== 'withdrawn')
+    .map((p) => String(p.taskId))
 
   // Determine profile completion from backend data and local overrides
   useEffect(() => {
@@ -158,12 +161,6 @@ function AssistingDashboardIndex() {
   const togglePracticeArea = (area: string) => {
     setPracticeAreas((prev) =>
       prev.includes(area) ? prev.filter((a) => a !== area) : [...prev, area],
-    )
-  }
-
-  const toggleCourt = (court: string) => {
-    setCourtsCovered((prev) =>
-      prev.includes(court) ? prev.filter((c) => c !== court) : [...prev, court],
     )
   }
 
@@ -1200,27 +1197,12 @@ function AssistingDashboardIndex() {
             {/* Section B: Courts Covered */}
             <div className="flex flex-col gap-3">
               <span className="text-xs sm:text-sm font-bold text-gray-900">
-                Courts Covered <span className="text-red-500">*</span>
+                Courts / Locations Covered <span className="text-red-500">*</span>
               </span>
-              <div className="flex flex-wrap gap-2.5">
-                {courtOptions.map((court) => {
-                  const isSelected = courtsCovered.includes(court)
-                  return (
-                    <button
-                      key={court}
-                      type="button"
-                      onClick={() => toggleCourt(court)}
-                      className={`h-9 px-4 rounded-full text-xs font-medium transition cursor-pointer flex items-center gap-1.5 select-none ${isSelected
-                        ? 'bg-[#041626] text-white shadow-xs'
-                        : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-300'
-                        }`}
-                    >
-                      {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
-                      <span>{court}</span>
-                    </button>
-                  )
-                })}
-              </div>
+              <CourtMultiSelect
+                selectedCourts={courtsCovered}
+                onChange={setCourtsCovered}
+              />
             </div>
 
             {/* Section C: Weekly Availability */}

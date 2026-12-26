@@ -23,7 +23,9 @@ function TaskDetailPage() {
   const { mutate: createProposal } = useCreateProposal(taskId)
 
   const hasAppliedFromApi = (myProposals || []).some(
-    (p) => String(p.taskId) === String(taskId),
+    (p) =>
+      String(p.taskId) === String(taskId) &&
+      p.status?.toLowerCase() !== 'withdrawn',
   )
 
   const task = {
