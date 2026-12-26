@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ArrowRight, Search, ListFilter } from 'lucide-react'
+import { ArrowRight, Search, ListFilter, FileText, Trash2 } from 'lucide-react'
 import Post from '../../../assets/engaging-lawyers/post-job.png'
 import Apply from '../../../assets/engaging-lawyers/apply-job.png'
 
 import { useMyTasks, type TaskItem } from '#/hooks/useTasks'
 import { useEngagingProfile } from '#/hooks/useProfile'
+import { loadTaskDrafts, deleteTaskDraft, type TaskDraft } from '#/lib/taskDrafts'
 
 export const Route = createFileRoute('/(engaging-laywers)/engaging-dashboard/')({
   component: DashboardIndex,
@@ -16,12 +17,26 @@ function DashboardIndex() {
   const { data: serverTasks, isLoading } = useMyTasks()
   const { data: profile } = useEngagingProfile()
   const [searchQuery, setSearchQuery] = useState('')
+  const [drafts, setDrafts] = useState<TaskDraft[]>([])
+  const draftUserKey = profile?.email || profile?.id
+
   useEffect(() => {
     try {
       // Clear legacy unscoped global tasks key to prevent cross-account task leakage
       localStorage.removeItem('counsel_tasks')
     } catch (_) { }
   }, [])
+
+  useEffect(() => {
+    if (draftUserKey) {
+      setDrafts(loadTaskDrafts(draftUserKey))
+    }
+  }, [draftUserKey])
+
+  const handleDeleteDraft = (draftId: string) => {
+    if (!draftUserKey) return
+    setDrafts(deleteTaskDraft(draftUserKey, draftId))
+  }
 
   // Only show tasks posted by this engaging lawyer
   const tasks = (serverTasks || [])
@@ -97,7 +112,7 @@ function DashboardIndex() {
         </section>
       ) : tasks.length === 0 ? (
         /* Empty state cards layout */
-        <section className="flex-1 w-full px-6 py-12 sm:px-12 flex items-center justify-center">
+        <section className="flex-1 w-full px-6 py-12 sm:px-12 flex flex-col items-center justify-center">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-190 justify-center">
             {/* Card 1: Post a Job */}
             <Link
@@ -127,7 +142,10 @@ function DashboardIndex() {
             </Link>
 
             {/* Card 2: Apply for Job */}
-            <div className="group flex flex-col bg-white rounded-2xl border border-gray-150 p-4 sm:p-5 shadow-[0_4px_25px_rgba(0,0,0,0.02)] transition-all duration-300 hover:shadow-[0_12px_35px_rgba(0,0,0,0.05)] hover:-translate-y-1 cursor-pointer">
+            <Link
+              to="/assisting-dashboard"
+              className="group flex flex-col bg-white rounded-2xl border border-gray-150 p-4 sm:p-5 shadow-[0_4px_25px_rgba(0,0,0,0.02)] transition-all duration-300 hover:shadow-[0_12px_35px_rgba(0,0,0,0.05)] hover:-translate-y-1 cursor-pointer text-left no-underline"
+            >
               <div className="flex items-center justify-center overflow-hidden relative h-40 sm:h-44 bg-[#F7F7F7] rounded-lg">
                 <img
                   src={Apply}
@@ -148,8 +166,58 @@ function DashboardIndex() {
                   Sign up, Apply for job, deliver your best and get paid
                 </p>
               </div>
-            </div>
+            </Link>
           </div>
+          {drafts.length > 0 && (
+            <div className="w-full max-w-190 mt-8 bg-white border border-gray-150 rounded-2xl p-5 shadow-[0_4px_25px_rgba(0,0,0,0.02)] flex flex-col gap-3 text-left">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-[#00726D]" />
+                  <h3 className="font-secondary text-sm font-semibold text-gray-900">
+                    Saved Drafts ({drafts.length})
+                  </h3>
+                </div>
+                <span className="text-xs text-gray-400">Pick up where you left off</span>
+              </div>
+              <div className="divide-y divide-gray-100">
+                {drafts.map((draft) => (
+                  <div
+                    key={draft.id}
+                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <span className="text-sm font-semibold text-gray-900 truncate">
+                        {draft.title || 'Untitled Draft'}
+                      </span>
+                      <span className="text-xs text-gray-500">
+                        {(draft.isCustomArea ? draft.customPracticeArea : draft.practiceArea) || 'No practice area'}
+                        {draft.proposedFee ? ` • ${draft.proposedFee}` : ''}
+                        {draft.deadline ? ` • Due ${draft.deadline}` : ' • No deadline set'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Link
+                        to="/engaging-dashboard/post-job"
+                        search={{ draftId: draft.id }}
+                        className="inline-flex h-8 items-center justify-center rounded-lg bg-[#E8F5F3] px-3 text-xs font-semibold text-[#00726D] hover:bg-[#D8EFEA] transition"
+                      >
+                        Resume Draft
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteDraft(draft.id)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:text-red-500 hover:border-red-200 transition cursor-pointer"
+                        title="Delete draft"
+                        aria-label="Delete draft"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
       ) : (
         /* Active Tasks list view */

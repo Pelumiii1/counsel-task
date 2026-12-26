@@ -1,9 +1,11 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
   Upload,
   Info,
   Plus,
+  FileText,
+  Trash2,
 } from 'lucide-react'
 import { RichTextEditor } from '#/components/ui/RichTextEditor'
 import {
@@ -25,17 +27,30 @@ import { useCreateTask } from '#/hooks/useTasks'
 import { useEngagingProfile } from '#/hooks/useProfile'
 import { DEFAULT_PRACTICE_AREAS, COURT_CATEGORIES, DEFAULT_COURTS } from '#/lib/constants'
 import { uploadFile } from '#/lib/fileUpload'
+import {
+  loadTaskDrafts,
+  saveTaskDraft,
+  deleteTaskDraft,
+  type TaskDraft,
+} from '#/lib/taskDrafts'
 import { toast } from 'sonner'
 
 export const Route = createFileRoute('/(engaging-laywers)/engaging-dashboard/post-job')({
+  validateSearch: (search: Record<string, unknown>): { draftId?: string } => ({
+    ...(typeof search.draftId === 'string' ? { draftId: search.draftId } : {}),
+  }),
   component: PostJobPage,
 })
 
 function PostJobPage() {
   const navigate = useNavigate()
+  const { draftId: initialDraftId } = Route.useSearch()
   const { data: profile } = useEngagingProfile()
   const firstName = profile?.fullName?.trim().split(' ')[0] || 'Counsel'
+  const draftUserKey = profile?.email || profile?.id
   const createTaskMutation = useCreateTask()
+  const [savedDrafts, setSavedDrafts] = useState<TaskDraft[]>([])
+  const [activeDraftId, setActiveDraftId] = useState<string | undefined>(undefined)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [practiceArea, setPracticeArea] = useState('Litigation')
@@ -63,6 +78,88 @@ function PostJobPage() {
   const [uploadedFile, setUploadedFile] = useState<File | null>(null)
   const [isUploading, setIsUploading] = useState(false)
   const [error, setError] = useState('')
+
+  const activePracticeArea = (isCustomArea ? customPracticeArea : practiceArea).trim()
+  const isRealEstateArea =
+    activePracticeArea.toLowerCase() === 'real estate' ||
+    activePracticeArea.toLowerCase() === 'property law'
+
+  const loadDraftIntoForm = (draft: TaskDraft) => {
+    setActiveDraftId(draft.id)
+    setTitle(draft.title || '')
+    setDescription(draft.description || '')
+    setIsCustomArea(Boolean(draft.isCustomArea))
+    setPracticeArea(draft.practiceArea || 'Litigation')
+    setCustomPracticeArea(draft.customPracticeArea || '')
+    setIsCustomCourt(Boolean(draft.isCustomCourt))
+    setCourtLocation(draft.courtLocation || '')
+    setCustomCourtLocation(draft.customCourtLocation || '')
+    setDeadline(draft.deadline || '')
+    setProposedFee(draft.proposedFee || '')
+    setConfidentiality(draft.confidentiality === 'restricted' ? 'restricted' : 'standard')
+    setError('')
+  }
+
+  useEffect(() => {
+    if (!draftUserKey) return
+    const loaded = loadTaskDrafts(draftUserKey)
+    setSavedDrafts(loaded)
+    if (initialDraftId) {
+      const target = loaded.find((d) => d.id === initialDraftId)
+      if (target) {
+        loadDraftIntoForm(target)
+      }
+    }
+  }, [draftUserKey, initialDraftId])
+
+  const handleSaveDraft = () => {
+    setError('')
+    const trimmedTitle = title.trim()
+    if (!trimmedTitle) {
+      setError('Please enter at least a Task Title before saving a draft.')
+      return
+    }
+
+    if (deadline && isNaN(Date.parse(deadline))) {
+      setError('Please provide a valid deadline date or leave it blank for now.')
+      return
+    }
+
+    if (proposedFee.trim()) {
+      const feeAmount = parseFloat(proposedFee.replace(/[^0-9]/g, ''))
+      if (isRealEstateArea && (!isNaN(feeAmount) && feeAmount < 30000)) {
+        setError('Proposed fee is below the ₦30,000 minimum limit for Real Estate.')
+        return
+      }
+    }
+
+    const saved = saveTaskDraft(draftUserKey, {
+      id: activeDraftId,
+      title: trimmedTitle,
+      description,
+      practiceArea,
+      customPracticeArea,
+      isCustomArea,
+      courtLocation,
+      customCourtLocation,
+      isCustomCourt,
+      deadline,
+      proposedFee,
+      confidentiality,
+    })
+    setActiveDraftId(saved.id)
+    setSavedDrafts(loadTaskDrafts(draftUserKey))
+    toast.success('Draft saved! You can resume it anytime from Saved Drafts.')
+  }
+
+  const handleDeleteDraft = (draftId: string) => {
+    const remaining = deleteTaskDraft(draftUserKey, draftId)
+    setSavedDrafts(remaining)
+    if (activeDraftId === draftId) {
+      setActiveDraftId(undefined)
+    }
+    toast.success('Draft deleted.')
+  }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -107,9 +204,9 @@ function PostJobPage() {
 
     const feeAmount = parseFloat(proposedFee.replace(/[^0-9]/g, ''))
     if (
-      (finalPracticeArea === 'Real Estate' ||
-        finalPracticeArea === 'Property Law') &&
-      feeAmount < 30000
+      (finalPracticeArea.toLowerCase() === 'real estate' ||
+        finalPracticeArea.toLowerCase() === 'property law') &&
+      (isNaN(feeAmount) || feeAmount < 30000)
     ) {
       setError('Proposed fee is below the minimum limit for Real Estate.')
       return
@@ -132,6 +229,10 @@ function PostJobPage() {
         {
           onSuccess: () => {
             setIsUploading(false)
+            if (activeDraftId) {
+              deleteTaskDraft(draftUserKey, activeDraftId)
+              setActiveDraftId(undefined)
+            }
             navigate({ to: '/engaging-dashboard' })
           },
           onError: (err: any) => {
@@ -185,6 +286,93 @@ function PostJobPage() {
           </p>
         </div>
 
+        {/* Saved Drafts List */}
+        {savedDrafts.length > 0 && (
+          <div className="mt-6 bg-white border border-gray-150 rounded-2xl p-5 shadow-[0_4px_25px_rgba(0,0,0,0.02)] flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[#00726D]" />
+                <h3 className="font-secondary text-sm font-semibold text-gray-900">
+                  Saved Drafts ({savedDrafts.length})
+                </h3>
+              </div>
+              {activeDraftId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveDraftId(undefined)
+                    setTitle('')
+                    setDescription('')
+                    setPracticeArea('Litigation')
+                    setCustomPracticeArea('')
+                    setIsCustomArea(false)
+                    setCourtLocation('')
+                    setCustomCourtLocation('')
+                    setIsCustomCourt(false)
+                    setDeadline('')
+                    setProposedFee('')
+                    setConfidentiality('standard')
+                    setError('')
+                  }}
+                  className="text-xs font-medium text-[#00726D] hover:underline cursor-pointer"
+                >
+                  + Start Fresh
+                </button>
+              )}
+            </div>
+            <div className="divide-y divide-gray-100">
+              {savedDrafts.map((draft) => {
+                const isEditing = activeDraftId === draft.id
+                return (
+                  <div
+                    key={draft.id}
+                    className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-gray-900 truncate">
+                          {draft.title || 'Untitled Draft'}
+                        </span>
+                        {isEditing && (
+                          <span className="inline-flex px-2 py-0.5 text-[10px] font-semibold rounded-full bg-[#E8F5F3] text-[#00726D]">
+                            Editing
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-xs text-gray-500">
+                        {(draft.isCustomArea ? draft.customPracticeArea : draft.practiceArea) || 'No practice area'}
+                        {draft.proposedFee ? ` • ${draft.proposedFee}` : ''}
+                        {draft.deadline ? ` • Due ${draft.deadline}` : ' • No deadline set'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          loadDraftIntoForm(draft)
+                          toast.info(`Loaded draft "${draft.title}"`)
+                        }}
+                        className="inline-flex h-8 items-center justify-center rounded-lg bg-[#E8F5F3] px-3 text-xs font-semibold text-[#00726D] hover:bg-[#D8EFEA] transition cursor-pointer"
+                      >
+                        {isEditing ? 'Loaded' : 'Resume'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteDraft(draft.id)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:text-red-500 hover:border-red-200 transition cursor-pointer"
+                        title="Delete draft"
+                        aria-label="Delete draft"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Large White Form Card */}
         <form
           onSubmit={handleSubmit}
@@ -222,8 +410,10 @@ function PostJobPage() {
                 Practice Area {requiredMark}
               </span>
               <Select
+                key={`practice-area-${activeDraftId || 'new'}`}
                 value={isCustomArea ? '__CUSTOM__' : practiceArea}
                 onValueChange={(val) => {
+                  if (!val) return
                   if (val === '__CUSTOM__') {
                     setIsCustomArea(true)
                   } else {
@@ -311,8 +501,10 @@ function PostJobPage() {
                 Court Location {requiredMark}
               </span>
               <Select
+                key={`court-location-${activeDraftId || 'new'}`}
                 value={isCustomCourt ? '__CUSTOM__' : courtLocation}
                 onValueChange={(val) => {
+                  if (!val) return
                   if (val === '__CUSTOM__') {
                     setIsCustomCourt(true)
                   } else {
@@ -467,14 +659,16 @@ function PostJobPage() {
                 />
               </label>
 
-              {/* Warning/Alert box */}
-              <div className="flex gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3.5 py-2.5 text-xs text-orange-800 items-start select-none leading-relaxed">
-                <Info className="w-4 h-4 text-orange-600 shrink-0 mt-0.5" />
-                <p>
-                  The minimum fee for Real Estate tasks is ₦30,000. Proposed
-                  fees below this amount cannot be submitted.
-                </p>
-              </div>
+              {/* Warning/Alert box — only shown for Real Estate / Property Law */}
+              {isRealEstateArea && (
+                <div className="flex gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3.5 py-2.5 text-xs text-orange-800 items-start select-none leading-relaxed">
+                  <Info className="w-4 h-4 text-orange-600 shrink-0 mt-0.5" />
+                  <p>
+                    The minimum fee for Real Estate tasks is ₦30,000. Proposed
+                    fees below this amount cannot be submitted.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -482,7 +676,6 @@ function PostJobPage() {
           <div className="flex flex-col gap-2.5">
             <span className="text-sm font-semibold text-[#080a0f]">
               Required Documents (optional){' '}
-              <span className="text-red-500 font-normal">{requiredMark}</span>
               <span className="ml-1 text-[11px] text-gray-500 font-normal bg-gray-100 px-2 py-0.5 rounded">
                 Only upload client instructions. Do not upload confidential
                 documents.
@@ -575,10 +768,10 @@ function PostJobPage() {
           <div className="mt-4 flex justify-end gap-3 select-none">
             <button
               type="button"
-              onClick={() => alert('Saved to draft!')}
+              onClick={handleSaveDraft}
               className="inline-flex h-11 items-center justify-center rounded-lg border border-gray-300 bg-white px-6 font-secondary text-sm font-medium text-gray-700 transition hover:bg-gray-50 active:scale-[0.98] focus:outline-none cursor-pointer"
             >
-              Save to draft
+              {activeDraftId ? 'Update draft' : 'Save to draft'}
             </button>
             <button
               type="submit"

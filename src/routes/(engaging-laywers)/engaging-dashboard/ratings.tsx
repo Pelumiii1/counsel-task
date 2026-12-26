@@ -82,15 +82,26 @@ function RatingsPage() {
                 No ratings yet
               </h2>
               <p className="text-xs text-gray-500 leading-relaxed">
-                Once you approve and rate a completed task, your reviews will appear here.
+                {allTasks.length === 0
+                  ? 'Post a task to get started. Once you approve and rate a completed task, your reviews will appear here.'
+                  : 'Once you approve and rate a completed task, your reviews will appear here.'}
               </p>
             </div>
-            <Link
-              to="/engaging-dashboard"
-              className="inline-flex h-9 items-center justify-center rounded-lg bg-[#00726d] px-5 text-xs font-semibold text-white transition hover:bg-[#005c58] cursor-pointer"
-            >
-              View Tasks
-            </Link>
+            {allTasks.length === 0 ? (
+              <Link
+                to="/engaging-dashboard/post-job"
+                className="inline-flex h-9 items-center justify-center rounded-lg bg-[#00726d] px-5 text-xs font-semibold text-white transition hover:bg-[#005c58] cursor-pointer"
+              >
+                Post a Task
+              </Link>
+            ) : (
+              <Link
+                to="/engaging-dashboard"
+                className="inline-flex h-9 items-center justify-center rounded-lg bg-[#00726d] px-5 text-xs font-semibold text-white transition hover:bg-[#005c58] cursor-pointer"
+              >
+                View Tasks
+              </Link>
+            )}
           </div>
         </div>
       ) : (
