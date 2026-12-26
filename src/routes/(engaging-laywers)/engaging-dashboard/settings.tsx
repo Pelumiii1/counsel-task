@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { Eye, EyeOff } from 'lucide-react'
+import { toast } from 'sonner'
 import { useEngagingProfile, useUpdateEngagingProfile } from '#/hooks/useProfile'
 
 export const Route = createFileRoute('/(engaging-laywers)/engaging-dashboard/settings')({
@@ -32,7 +33,7 @@ function SettingsPage() {
   const handleSaveChanges = (e: React.FormEvent) => {
     e.preventDefault()
     if (password && password !== confirmPassword) {
-      alert('Passwords do not match')
+      toast.error('Passwords do not match')
       return
     }
     updateProfile(
@@ -137,14 +138,14 @@ function SettingsPage() {
           {/* New Password */}
           <div className="flex flex-col items-start gap-2.5">
             <label className="text-xs sm:text-[13px] font-bold text-gray-800 font-secondary select-none">
-              New Password <span className="text-red-500">*</span>
+              New Password <span className="text-gray-400 font-normal">(optional)</span>
             </label>
             <div className="relative w-full">
               <input
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Create a password"
+                placeholder="Leave blank to keep current password"
                 className="w-full h-11 pl-4 pr-11 rounded-lg bg-white border border-gray-205 text-xs sm:text-sm font-normal text-gray-800 placeholder-gray-400 focus:border-[#00726D]/50 focus:ring-2 focus:ring-[#00726D]/10 focus:outline-none"
               />
               <button
@@ -165,14 +166,14 @@ function SettingsPage() {
           {/* Confirm Password */}
           <div className="flex flex-col items-start gap-2.5">
             <label className="text-xs sm:text-[13px] font-bold text-gray-800 font-secondary select-none">
-              Confirm New Password <span className="text-red-500">*</span>
+              Confirm New Password <span className="text-gray-400 font-normal">(optional)</span>
             </label>
             <div className="relative w-full">
               <input
                 type={showConfirmPassword ? 'text' : 'password'}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter your password"
+                placeholder="Re-enter new password"
                 className="w-full h-11 pl-4 pr-11 rounded-lg bg-white border border-gray-205 text-xs sm:text-sm font-normal text-gray-800 placeholder-gray-400 focus:border-[#00726D]/50 focus:ring-2 focus:ring-[#00726D]/10 focus:outline-none"
               />
               <button

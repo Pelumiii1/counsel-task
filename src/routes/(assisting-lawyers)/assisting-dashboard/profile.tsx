@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
+import { toast } from 'sonner'
 import {
   CheckCircle2,
   Eye,
@@ -82,6 +83,7 @@ function AssistingProfilePage() {
   const [accountName, setAccountName] = useState('')
   const [isAccountVerified, setIsAccountVerified] = useState(false)
   const [verificationError, setVerificationError] = useState('')
+  const hasEditedBankRef = useRef(false)
 
   // Profile data & mutations
   const { data: profile } = useAssistingProfile()
@@ -142,8 +144,11 @@ function AssistingProfilePage() {
     }
   }, [bankName, banks])
 
-  // Auto-verify with Paystack when 10-digit account number and bank code exist
+  // Auto-verify with Paystack only when the user edits bank details (or when no saved account name exists yet)
   useEffect(() => {
+    if (!hasEditedBankRef.current) {
+      return
+    }
     if (accountNumber.length === 10 && bankCode) {
       setVerificationError('')
       resolveAccountMutation.mutate(
@@ -201,6 +206,10 @@ function AssistingProfilePage() {
 
   const handleSaveChanges = (e: React.FormEvent) => {
     e.preventDefault()
+    if (newPassword && newPassword !== confirmPassword) {
+      toast.error('Passwords do not match')
+      return
+    }
     updateProfile(
       {
         fullName,
@@ -217,6 +226,8 @@ function AssistingProfilePage() {
       },
       {
         onSuccess: () => {
+          setNewPassword('')
+          setConfirmPassword('')
           setShowSavedToast(true)
           setTimeout(() => setShowSavedToast(false), 3500)
         },
@@ -349,7 +360,7 @@ function AssistingProfilePage() {
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs sm:text-sm font-semibold text-gray-900">
-                  Law Firm / Chambers (optional) <span className="text-red-500">*</span>
+                  Law Firm / Chambers <span className="text-gray-400 font-normal">(optional)</span>
                 </label>
                 <input
                   type="text"
@@ -630,6 +641,7 @@ function AssistingProfilePage() {
                   banks={banks}
                   value={bankName}
                   onChange={(name, code) => {
+                    hasEditedBankRef.current = true
                     setBankName(name)
                     setBankCode(code)
                     setIsAccountVerified(false)
@@ -656,6 +668,7 @@ function AssistingProfilePage() {
                   maxLength={10}
                   value={accountNumber}
                   onChange={(e) => {
+                    hasEditedBankRef.current = true
                     setAccountNumber(e.target.value.replace(/\D/g, ''))
                   }}
                   placeholder="10-digit NUBAN"
@@ -694,19 +707,24 @@ function AssistingProfilePage() {
 
           {/* SECTION 5: Password */}
           <div className="flex flex-col gap-4">
-            <h3 className="text-base font-bold text-gray-900">Password</h3>
+            <div className="flex flex-col gap-0.5">
+              <h3 className="text-base font-bold text-gray-900">Password</h3>
+              <p className="text-xs text-gray-500">
+                Leave blank to keep your current password.
+              </p>
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs sm:text-sm font-semibold text-gray-900">
-                  New Password <span className="text-red-500">*</span>
+                  New Password <span className="text-gray-400 font-normal">(optional)</span>
                 </label>
                 <div className="relative w-full">
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Create a password"
+                    placeholder="Leave blank to keep current password"
                     className="w-full h-11 pl-4 pr-11 rounded-xl border border-gray-200 bg-white text-sm font-normal text-gray-900 focus:border-[#00726D] focus:ring-2 focus:ring-[#00726D]/10 focus:outline-none transition shadow-2xs"
                   />
                   <button
@@ -726,14 +744,14 @@ function AssistingProfilePage() {
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs sm:text-sm font-semibold text-gray-900">
-                  Confirm New Password <span className="text-red-500">*</span>
+                  Confirm New Password <span className="text-gray-400 font-normal">(optional)</span>
                 </label>
                 <div className="relative w-full">
                   <input
                     type={showConfirmPassword ? 'text' : 'password'}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Re-enter your password"
+                    placeholder="Re-enter new password"
                     className="w-full h-11 pl-4 pr-11 rounded-xl border border-gray-200 bg-white text-sm font-normal text-gray-900 focus:border-[#00726D] focus:ring-2 focus:ring-[#00726D]/10 focus:outline-none transition shadow-2xs"
                   />
                   <button
