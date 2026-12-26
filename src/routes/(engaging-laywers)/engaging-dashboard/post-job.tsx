@@ -28,11 +28,11 @@ import { useEngagingProfile } from '#/hooks/useProfile'
 import { DEFAULT_PRACTICE_AREAS, COURT_CATEGORIES, DEFAULT_COURTS } from '#/lib/constants'
 import { uploadFile } from '#/lib/fileUpload'
 import {
-  loadTaskDrafts,
-  saveTaskDraft,
-  deleteTaskDraft,
+  useTaskDrafts,
+  useSaveTaskDraft,
+  useDeleteTaskDraft,
   type TaskDraft,
-} from '#/lib/taskDrafts'
+} from '#/hooks/useTaskDrafts'
 import { toast } from 'sonner'
 
 export const Route = createFileRoute('/(engaging-laywers)/engaging-dashboard/post-job')({
@@ -47,10 +47,12 @@ function PostJobPage() {
   const { draftId: initialDraftId } = Route.useSearch()
   const { data: profile } = useEngagingProfile()
   const firstName = profile?.fullName?.trim().split(' ')[0] || 'Counsel'
-  const draftUserKey = profile?.email || profile?.id
   const createTaskMutation = useCreateTask()
-  const [savedDrafts, setSavedDrafts] = useState<TaskDraft[]>([])
-  const [activeDraftId, setActiveDraftId] = useState<string | undefined>(undefined)
+  const { data: savedDrafts = [] } = useTaskDrafts()
+  const saveDraftMutation = useSaveTaskDraft()
+  const deleteDraftMutation = useDeleteTaskDraft()
+  const [activeDraftId, setActiveDraftId] = useState<number | undefined>(undefined)
+  const [hasLoadedInitialDraft, setHasLoadedInitialDraft] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [practiceArea, setPracticeArea] = useState('Litigation')
@@ -107,16 +109,13 @@ function PostJobPage() {
   }
 
   useEffect(() => {
-    if (!draftUserKey) return
-    const loaded = loadTaskDrafts(draftUserKey)
-    setSavedDrafts(loaded)
-    if (initialDraftId) {
-      const target = loaded.find((d) => d.id === initialDraftId)
-      if (target) {
-        loadDraftIntoForm(target)
-      }
+    if (!initialDraftId || hasLoadedInitialDraft || savedDrafts.length === 0) return
+    const target = savedDrafts.find((d) => String(d.id) === String(initialDraftId))
+    if (target) {
+      loadDraftIntoForm(target)
+      setHasLoadedInitialDraft(true)
     }
-  }, [draftUserKey, initialDraftId])
+  }, [initialDraftId, hasLoadedInitialDraft, savedDrafts])
 
   const handleSaveDraft = () => {
     setError('')
@@ -133,38 +132,49 @@ function PostJobPage() {
 
     if (proposedFee.trim()) {
       const feeAmount = parseFloat(proposedFee.replace(/[^0-9]/g, ''))
-      if (isRealEstateArea && (!isNaN(feeAmount) && feeAmount < 30000)) {
+      if (isRealEstateArea && !isNaN(feeAmount) && feeAmount < 30000) {
         setError('Proposed fee is below the ₦30,000 minimum limit for Real Estate.')
         return
       }
     }
 
-    const saved = saveTaskDraft(draftUserKey, {
-      id: activeDraftId,
-      title: trimmedTitle,
-      description,
-      practiceArea,
-      customPracticeArea,
-      isCustomArea,
-      courtLocation,
-      customCourtLocation,
-      isCustomCourt,
-      deadline,
-      proposedFee,
-      confidentiality,
-    })
-    setActiveDraftId(saved.id)
-    setSavedDrafts(loadTaskDrafts(draftUserKey))
-    toast.success('Draft saved! You can resume it anytime from Saved Drafts.')
+    saveDraftMutation.mutate(
+      {
+        id: activeDraftId,
+        title: trimmedTitle,
+        description,
+        practiceArea,
+        customPracticeArea,
+        isCustomArea,
+        courtLocation,
+        customCourtLocation,
+        isCustomCourt,
+        deadline,
+        proposedFee,
+        confidentiality,
+      },
+      {
+        onSuccess: (res) => {
+          if (res.data?.id) {
+            setActiveDraftId(res.data.id)
+          }
+        },
+        onError: (err: any) => {
+          setError(err?.response?.data?.message || 'Failed to save draft.')
+        },
+      },
+    )
   }
 
-  const handleDeleteDraft = (draftId: string) => {
-    const remaining = deleteTaskDraft(draftUserKey, draftId)
-    setSavedDrafts(remaining)
-    if (activeDraftId === draftId) {
-      setActiveDraftId(undefined)
-    }
-    toast.success('Draft deleted.')
+  const handleDeleteDraft = (draftId: number) => {
+    deleteDraftMutation.mutate(draftId, {
+      onSuccess: () => {
+        if (activeDraftId === draftId) {
+          setActiveDraftId(undefined)
+        }
+        toast.success('Draft deleted.')
+      },
+    })
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -232,7 +242,7 @@ function PostJobPage() {
           onSuccess: () => {
             setIsUploading(false)
             if (activeDraftId) {
-              deleteTaskDraft(draftUserKey, activeDraftId)
+              deleteDraftMutation.mutate(activeDraftId)
               setActiveDraftId(undefined)
             }
             navigate({ to: '/engaging-dashboard' })
@@ -819,9 +829,14 @@ function PostJobPage() {
             <button
               type="button"
               onClick={handleSaveDraft}
-              className="inline-flex h-11 items-center justify-center rounded-lg border border-gray-300 bg-white px-6 font-secondary text-sm font-medium text-gray-700 transition hover:bg-gray-50 active:scale-[0.98] focus:outline-none cursor-pointer"
+              disabled={saveDraftMutation.isPending}
+              className="inline-flex h-11 items-center justify-center rounded-lg border border-gray-300 bg-white px-6 font-secondary text-sm font-medium text-gray-700 transition hover:bg-gray-50 active:scale-[0.98] focus:outline-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {activeDraftId ? 'Update draft' : 'Save to draft'}
+              {saveDraftMutation.isPending
+                ? 'Saving Draft...'
+                : activeDraftId
+                  ? 'Update draft'
+                  : 'Save to draft'}
             </button>
             <button
               type="submit"

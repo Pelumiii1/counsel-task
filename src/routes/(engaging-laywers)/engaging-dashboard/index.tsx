@@ -6,7 +6,8 @@ import Apply from '../../../assets/engaging-lawyers/apply-job.png'
 
 import { useMyTasks, type TaskItem } from '#/hooks/useTasks'
 import { useEngagingProfile } from '#/hooks/useProfile'
-import { loadTaskDrafts, deleteTaskDraft, type TaskDraft } from '#/lib/taskDrafts'
+import { useTaskDrafts, useDeleteTaskDraft } from '#/hooks/useTaskDrafts'
+import { toast } from 'sonner'
 
 export const Route = createFileRoute('/(engaging-laywers)/engaging-dashboard/')({
   component: DashboardIndex,
@@ -17,8 +18,8 @@ function DashboardIndex() {
   const { data: serverTasks, isLoading } = useMyTasks()
   const { data: profile } = useEngagingProfile()
   const [searchQuery, setSearchQuery] = useState('')
-  const [drafts, setDrafts] = useState<TaskDraft[]>([])
-  const draftUserKey = profile?.email || profile?.id
+  const { data: drafts = [] } = useTaskDrafts()
+  const deleteDraftMutation = useDeleteTaskDraft()
 
   useEffect(() => {
     try {
@@ -27,15 +28,12 @@ function DashboardIndex() {
     } catch (_) { }
   }, [])
 
-  useEffect(() => {
-    if (draftUserKey) {
-      setDrafts(loadTaskDrafts(draftUserKey))
-    }
-  }, [draftUserKey])
-
-  const handleDeleteDraft = (draftId: string) => {
-    if (!draftUserKey) return
-    setDrafts(deleteTaskDraft(draftUserKey, draftId))
+  const handleDeleteDraft = (draftId: number) => {
+    deleteDraftMutation.mutate(draftId, {
+      onSuccess: () => {
+        toast.success('Draft deleted.')
+      },
+    })
   }
 
   // Only show tasks posted by this engaging lawyer
@@ -198,7 +196,7 @@ function DashboardIndex() {
                     <div className="flex items-center gap-2 shrink-0">
                       <Link
                         to="/engaging-dashboard/post-job"
-                        search={{ draftId: draft.id }}
+                        search={{ draftId: String(draft.id) }}
                         className="inline-flex h-8 items-center justify-center rounded-lg bg-[#E8F5F3] px-3 text-xs font-semibold text-[#00726D] hover:bg-[#D8EFEA] transition"
                       >
                         Resume Draft
