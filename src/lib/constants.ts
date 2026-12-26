@@ -14,6 +14,23 @@ export interface CourtCategory {
 
 export const COURT_CATEGORIES: CourtCategory[] = [
   {
+    category: 'Remote & Non-Court Locations',
+    courts: [
+      'Remote / Online (No Physical Attendance Required)',
+      'Corporate Affairs Commission (CAC) — Abuja',
+      'Corporate Affairs Commission (CAC) — Lagos',
+      'Lagos State Land Registry (Alausa)',
+      'Abuja Geographic Information Systems (AGIS)',
+      'Lagos Court of Arbitration (LCA)',
+      'Regional Centre for International Commercial Arbitration, Lagos',
+      'Trademarks, Patents and Designs Registry, Abuja',
+      'Securities and Exchange Commission (SEC)',
+      'Federal Inland Revenue Service (FIRS)',
+      'Nigerian Investment Promotion Commission (NIPC)',
+      'Notary Public / Commissioner for Oaths',
+    ],
+  },
+  {
     category: 'Supreme Court & Court of Appeal',
     courts: [
       'Supreme Court of Nigeria',
